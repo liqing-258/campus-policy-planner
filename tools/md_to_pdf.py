@@ -69,6 +69,9 @@ blockquote p { margin: 2pt 0; }
 hr { border: 0; border-top: .6pt solid #d3dae2; margin: 10pt 0; }
 strong { font-weight: 600; }
 img { max-width: 100%; }
+figure { margin: 8pt 0; page-break-inside: avoid; text-align: center; }
+figure img { width: 78%; border: .6pt solid #cfd8e0; border-radius: 2pt; }
+figcaption { font-size: 8.8pt; color: #5d6b78; margin-top: 2.5pt; }
 .doc-foot { margin-top: 14pt; padding-top: 5pt; border-top: .6pt solid #d3dae2;
             font-size: 8.4pt; color: #7a8794; }
 """
@@ -138,6 +141,19 @@ def render(md: str) -> str:
                 row = (row + [""] * cols)[:cols]
                 out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in row) + "</tr>")
             out.append("</tbody></table>")
+            continue
+
+        # 单行图片：`![说明](相对路径)`。路径在 main() 里已复制进临时目录并改成文件名，
+        # 因为静态服务只对外暴露那个临时目录（不把整棵仓库挂到 HTTP 上）。
+        m_img = re.match(r"^!\[(.*?)\]\((.+?)\)\s*$", stripped)
+        if m_img:
+            cap = m_img.group(1).strip()
+            out.append(
+                f'<figure><img src="{html.escape(m_img.group(2).strip())}" />'
+                + (f"<figcaption>{inline(cap)}</figcaption>" if cap else "")
+                + "</figure>"
+            )
+            i += 1
             continue
 
         # 标题
@@ -215,6 +231,34 @@ def serve(directory: Path) -> tuple[socketserver.TCPServer, int]:
     return httpd, port
 
 
+IMAGE_REF = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+
+
+def pull_images(md: str, md_dir: Path, work: Path) -> str:
+    """把 md 里引用的本地图片复制进临时目录，并把路径改写成文件名。
+
+    为什么要复制而不是直接引用仓库路径：`serve()` 只把临时目录挂出去，
+    图片放在仓库里就取不到（浏览器会 404，PDF 上留一块空白）。
+    外部 http(s) 地址原样保留，不去抓。
+    """
+    def repl(m: re.Match) -> str:
+        raw = m.group(1).strip()
+        if re.match(r"^(https?:|data:)", raw, re.I):
+            return m.group(0)
+        path = Path(raw)
+        if not path.is_absolute():
+            path = (md_dir / path).resolve()
+        if not path.exists():
+            print(f"[PDF] 警告：图片不存在 {raw} -> {path}")
+            return m.group(0)
+        target = work / path.name
+        if not target.exists():
+            target.write_bytes(path.read_bytes())
+        return m.group(0).replace(raw, path.name)
+
+    return IMAGE_REF.sub(repl, md)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("md")
@@ -230,12 +274,13 @@ def main() -> int:
     if not out_pdf.is_absolute():
         out_pdf = ROOT / out_pdf
 
-    body = render(src.read_text(encoding="utf-8"))
+    work = Path(tempfile.mkdtemp(prefix="zxp_pdf_"))
+    md_text = pull_images(src.read_text(encoding="utf-8"), src.parent, work)
+    body = render(md_text)
     page = (f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8" />'
             f"<title>{html.escape(src.stem)}</title><style>{CSS}</style></head>"
             f"<body>{body}</body></html>")
 
-    work = Path(tempfile.mkdtemp(prefix="zxp_pdf_"))
     (work / "index.html").write_text(page, encoding="utf-8")
     httpd, port = serve(work)
     print(f"[PDF] HTML 已渲染（{len(page):,} 字节），本地端口 {port}")
