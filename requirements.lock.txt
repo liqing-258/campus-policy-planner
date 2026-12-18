@@ -1,0 +1,53 @@
+# 知校 R25 锁定依赖（与 2026-12-18 全量510通过的本机 .venv pip freeze 对齐）
+# 用途：新机器 / 评审 / 打包复现时优先安装此文件，避免未锁定的 >= 在数周后解析到不兼容的新版本。
+# 安装：python -m venv .venv && .venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+# 说明：Windows 目标；包含 pyinstaller（重建 exe 所需）和 PyMuPDF 的传递依赖。
+altgraph==0.17.5
+annotated-types==0.8.0
+anyio==4.16.0
+blinker==1.9.0
+certifi==2026.10.23
+click==8.5.1
+colorama==0.4.6
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+flatbuffers==25.12.19
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+iniconfig==2.3.1
+itsdangerous==2.2.0
+jieba==0.42.1
+Jinja2==3.1.6
+lxml==6.1.3
+MarkupSafe==3.0.4
+networkx==3.7
+numpy==2.5.4
+onnxruntime==1.31.1
+packaging==26.3
+pefile==2024.8.26
+pluggy==1.7.0
+protobuf==7.36.2
+psutil==7.2.2
+pydantic==2.14.3
+pydantic_core==2.50.4
+Pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+PyJWT==2.15.1
+pymupdf==2.1
+pymupdf4llm==2.1
+pymupdf_layout==2.1
+pytest==9.2.0
+python-docx==1.2.0
+python-dotenv==1.2.4
+pywin32-ctypes==0.2.3
+PyYAML==6.0.3
+setuptools==84.2.1
+SQLAlchemy==2.1.8
+tabulate==0.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+waitress==3.0.2
+Werkzeug==3.1.9

@@ -14,7 +14,7 @@
 git clone https://github.com/liqing-258/campus-policy-planner.git
 Set-Location campus-policy-planner
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
 ```
 
 需要 Python 3.11+、Node 18+/npm、Git；实际依赖下载时间受网络影响。

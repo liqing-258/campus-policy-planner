@@ -154,7 +154,8 @@ def main() -> int:
     py = venv / "Scripts" / "python.exe"
 
     # 3) 装依赖
-    ok, sec, _ = run("装后端依赖", [str(py), "-m", "pip", "install", "-q", "-r", "requirements.txt"], src)
+    requirements_file = "requirements.lock.txt" if (src / "requirements.lock.txt").is_file() else "requirements.txt"
+    ok, sec, _ = run("装后端依赖", [str(py), "-m", "pip", "install", "-q", "-r", requirements_file], src)
     steps.append(("装后端依赖", ok, sec, ""))
 
     # 4) 建库 + 演示数据

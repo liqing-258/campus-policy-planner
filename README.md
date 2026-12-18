@@ -72,7 +72,8 @@ Vue 3 + Pinia + TypeScript + Vite           Flask 3 + SQLAlchemy + Pydantic
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+# 推荐用锁定版本（2026-12-18 实测环境；requirements.txt 是未锁定的最低版本声明，留作升级审查）
+.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
 
 Set-Location frontend
 npm ci
