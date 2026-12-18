@@ -1,0 +1,1139 @@
+{
+  "model": "deepseek-flash",
+  "total": 25,
+  "passed": 25,
+  "failed": 0,
+  "rows": [
+    {
+      "id": "D01",
+      "document": "01-本科生奖学金评审办法（2025年版）.pdf",
+      "category": "逐份基线",
+      "question": "《本科生奖学金评审办法（2025年版）》里，国家励志奖学金的平均学分绩点要求是多少？",
+      "expect": "answer",
+      "must_contain_all": [
+        "2.8"
+      ],
+      "must_cite": "2025年版",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3347,
+      "answer": "按《本科生奖学金评审办法（2025年版）》第二章第四条，申请国家励志奖学金须满足“学年平均学分绩点不低于 2.8”这一条件 [2]。该条件在学生须同时具备的五项条件中列为第（三）项，其余四项为国籍与年级、同一学年未获国家奖学金、家庭经济困难认定和无纪律处分记录 [2]。需要说明两点：该版本文件未标注正式发布日期与生效或替代依据，效力未核实，因此这只是所点名版本的原文，不能当作现行有效、实际办事的依据；本知识库是“示例大学”演示语料，不是真实院校的正式政策。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570R",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 2.8，且专业排名位于前 35%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.3；\n（二）综合素质测评成绩位于本专业前 20%；\n（三）学年内无纪律处分记录。",
+          "score": 26.1398,
+          "coverage": 0.6429,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PB57CYXCQTNJP6EKSHDVQ"
+    },
+    {
+      "id": "D02",
+      "document": "01-本科生奖学金评审办法（2026年版）.pdf",
+      "category": "逐份基线",
+      "question": "《本科生奖学金评审办法（2026年版）》里，国家励志奖学金的专业排名要求是什么？",
+      "expect": "answer",
+      "must_contain_all": [
+        "30%"
+      ],
+      "must_cite": "2026年版",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3183,
+      "answer": "按所点名的《本科生奖学金评审办法（2026年版）》第二章第四条，申请国家励志奖学金须“学年平均学分绩点不低于 3.0，且专业排名位于前 30%”，此外还须为全日制在校本科二年级以上（含二年级）学生、同一学年未获国家奖学金、经认定为家庭经济困难、学年内无纪律处分记录 [2]。\n\n需要注意：该文件版本并未标注正式发布日期与生效/替代依据，效力未核实，因此只能作为该版本的原文内容告知，不能称其为“现行有效”，也不能作为实际办事依据 [2]。另据资料性质说明，本知识库为“示例大学”演示语料（由 AI 撰写用于功能演示），不是真实院校的正式政策；具体执行要求请向该校相关文件解释部门确认。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 2,
+          "chunk_id": "01M6X41G5Q5V1ZA931ZZC6PJXW",
+          "document_id": "01M6X41G23ZAS4FY1B5HR51WS8",
+          "document_title": "本科生奖学金评审办法（2026年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 3.0，且专业排名位于前 30%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.5；\n（二）综合素质测评成绩位于本专业前 15%；\n（三）学年内无纪律处分记录。",
+          "score": 23.43,
+          "coverage": 0.6154,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PB8B87BXDRZ6EG5DXDVZG"
+    },
+    {
+      "id": "D03",
+      "document": "02-学生事务办理指南.docx",
+      "category": "逐份基线",
+      "question": "学生事务指南里，加急服务的办理时限是几个工作日？",
+      "expect": "answer",
+      "must_contain_all": [
+        "1 个工作日"
+      ],
+      "must_cite": "学生事务办理指南",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 2674,
+      "answer": "按《学生事务办理指南》「八、办理时限一览」所载，加急服务的办理时限为 1 个工作日，并标注「按规定收费」[2]。同期该指南「四、时限与费用」只写着「加急事项按学校规定执行」，未给出具体天数 [5]。\n\n需要注意：上述文件均标注「效力未核实」，不能称为现行有效文件，也不能作为实际办事依据 [2][5]；本知识库为「示例大学」演示语料（项目初期由 AI 撰写，用于功能演示），并非真实院校正式政策，请勿据此实际办理。建议向该指南的解释部门或学校相关部门核实具体时限。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNF3BY8BVS5CPBGD830Q",
+          "document_id": "01M7AQSNC8ENGW6NJCD5E670E5",
+          "document_title": "学生事务办理指南",
+          "page_number": null,
+          "section_title": "八、办理时限一览",
+          "snippet": "八、办理时限一览\n事项 | 办理时限 | 是否收费\n在读证明 | 2 个工作日 | 免费\n成绩单打印 | 即时 | 免费\n学籍异动 | 5 个工作日 | 免费\n加急服务 | 1 个工作日 | 按规定收费",
+          "score": 21.5185,
+          "coverage": 0.7,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 5,
+          "chunk_id": "01M7AQSNF3BY8BVS5CPBGD830K",
+          "document_id": "01M7AQSNC8ENGW6NJCD5E670E5",
+          "document_title": "学生事务办理指南",
+          "page_number": null,
+          "section_title": "四、时限与费用",
+          "snippet": "四、时限与费用\n常规事项免费办理，加急事项按学校规定执行。\n在读证明：2 个工作日\n成绩单：即时生成\n学籍异动：5 个工作日",
+          "score": 19.3807,
+          "coverage": 0.6,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PBAYW3MDCX52FMHKHXZCT"
+    },
+    {
+      "id": "D04",
+      "document": "03-学籍管理规定.pdf",
+      "category": "逐份基线",
+      "question": "本科生最长学习年限是几年？",
+      "expect": "answer",
+      "must_contain_all": [
+        "六年"
+      ],
+      "must_cite": "学籍管理规定",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 4085,
+      "answer": "按《学籍管理规定》第二章第四条的表述：本科基本学制为四年，最长学习年限为六年（专科基本学制三年、最长学习年限五年），休学时间计入最长学习年限 [1]。\n\n需要注意两点：\n1. 该文件的【版本效力】标注为“未标注正式发布日期与生效/替代依据，效力未核实”，因此这只是文件原文表述，不能作为实际办事依据，也不能确认它就是当前执行标准 [1]。此外，本知识库是“示例大学”演示语料，不是真实院校正式政策。\n2. 涉及学籍业务，可向教务处学籍科咨询（校内分机 8021；学生服务大厅 3 号窗口，工作日 8:30 至 17:00）[2]，以确认实际执行年限。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNHBY79G7Y37TTATVYDT",
+          "document_id": "01M7AQSNH3VQMJ4RQ916FAS1SK",
+          "document_title": "学籍管理规定",
+          "page_number": 1,
+          "section_title": "第二章 学制与学习年限",
+          "snippet": "第二章 学制与学习年限\n第四条 本科基本学制为四年，最长学习年限为六年；专科基本学制为三年，最长学习\n年限为五年。休学时间计入最长学习年限。",
+          "score": 39.61,
+          "coverage": 0.6667,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNHBY79G7Y37TTATVYE1",
+          "document_id": "01M7AQSNH3VQMJ4RQ916FAS1SK",
+          "document_title": "学籍管理规定",
+          "page_number": 5,
+          "section_title": "第九章 常见问题",
+          "snippet": "第九章 常见问题\n第二十条 休学期间不注册、不选课、不参评奖学金，休学时间计入最长学习年限。复\n学后按原年级培养方案继续学习。\n第二十一条 转专业学生已修课程由转入学院认定，认定学分最高 20 学分，认定\n结果记入成绩单并标注“认定”字样。\n第二十二条 结业学生在结业后两年内可回校补考，补考合格换发毕业证书，逾期不再\n受理。\n第二十三条 学籍业务咨询：教务处学籍科，校内分机 8021；线下窗口设在学生\n服务大厅 3 号窗口，工作日 8:30 至 17:00 受理。",
+          "score": 15.6666,
+          "coverage": 0.5556,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": true,
+      "message_id": "01MA4PBEYJ19VVKMJ0S4TCB9CV"
+    },
+    {
+      "id": "D05",
+      "document": "04-课程考核与成绩管理办法.pdf",
+      "category": "逐份基线",
+      "question": "必修课的平时成绩占总评成绩的百分之多少？",
+      "expect": "answer",
+      "must_contain_all": [
+        "30%"
+      ],
+      "must_cite": "课程考核与成绩管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 2569,
+      "answer": "按片段[1]《课程考核与成绩管理办法》第二条的表述，必修课平时成绩占总评成绩的 30%、期末成绩占 70%，且任课教师应在开课第一周公布构成比例 [1]。\n\n需要注意：该文件未标注正式发布日期与生效或替代依据，效力未核实，不能称为“现行有效”，也不能作为实际办事依据 [1]；本知识库为“示例大学”演示语料，不是真实院校的正式政策。因此，上述 30% 只能作为该演示文本中的表述理解。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNKFRVT5EJS4W17BGQPM",
+          "document_id": "01M7AQSNK8GMD5WDJ9ZENFAPTR",
+          "document_title": "课程考核与成绩管理办法",
+          "page_number": 1,
+          "section_title": "第一章 考核方式",
+          "snippet": "示例大学课程考核与成绩管理办法\n第一章 考核方式\n第一条 课程考核分为考试和考查两种。必修课原则上采用考试方式，实践类、通识类\n课程可以采用考查方式。\n第二条 课程总评成绩由平时成绩和期末成绩构成，必修课平时成绩占 30%、期末\n成绩占 70%，任课教师应当在开课第一周公布构成比例。\n第三条 无故缺课累计超过该课程学时三分之一，或者缺交作业超过三分之一的，取消\n该课程考核资格，成绩记为零分。",
+          "score": 44.1819,
+          "coverage": 0.8182,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PBHEVA1YC1K623RWJFJ7W"
+    },
+    {
+      "id": "D06",
+      "document": "05-推荐免试攻读研究生遴选办法.pdf",
+      "category": "逐份基线",
+      "question": "推免综合成绩中，科研竞赛部分的权重是多少？",
+      "expect": "answer",
+      "must_contain_all": [
+        "10%"
+      ],
+      "must_cite": "推荐免试攻读研究生遴选办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3632,
+      "answer": "按《推荐免试攻读研究生遴选办法》的记载，综合成绩由学业成绩、科研竞赛和综合表现三部分构成，权重分别为 85%、10%、5%，因此科研竞赛部分占 10% [1]。该办法第八条还规定，科研竞赛部分满分 10 分 [2]。\n\n需要注意：上述文件未标注正式发布日期与生效或替代依据，效力尚未核实，不能作为实际办事依据 [1][2]；同时，本知识库是“示例大学”演示语料，由项目初期用 AI 撰写来演示功能，不是真实院校的正式政策。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNNF3BN2NG1BBCVA7QAY",
+          "document_id": "01M7AQSNN99JC368EPW5BBPRWV",
+          "document_title": "推荐免试攻读研究生遴选办法",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第三条 申请推免应当同时具备下列条件：\n（一）纳入国家普通本科招生计划录取的应届毕业生；\n（二）前六个学期无不及格课程记录；\n（三）前六个学期平均学分绩点不低于 3.5；\n（四）全国大学英语六级考试成绩不低于 425 分；\n（五）在校期间无纪律处分记录。\n第四条 综合成绩由学业成绩、科研竞赛和综合表现三部分构成，权重分别为 85%\n、10%、5%。",
+          "score": 21.5248,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNNG56VDSPRHTZGH59S3",
+          "document_id": "01M7AQSNN99JC368EPW5BBPRWV",
+          "document_title": "推荐免试攻读研究生遴选办法",
+          "page_number": 4,
+          "section_title": "第四章 综合成绩计算",
+          "snippet": "第四章 综合成绩计算\n第七条 学业成绩以前六学期平均学分绩点折算为百分制，折算办法为绩点乘 10\n再加 50，上限 100 分，权重 85%。\n第八条 科研竞赛满分 10 分：A 类国家级一等奖 10 分、二等奖 8 分\n、三等奖 6 分；B 类按同等级减半计分；C 类最高计 2 分。同一成果按最\n高等级计一次，不重复累加。\n第九条 综合表现满分 5 分：参军入伍 2 分；志愿服务每满 40 小时计\n1 分、上限 2 分；担任学生干部满一年计 1 分。\n第十条 综合成绩相同的，依次按学业成绩、全国大学英语六级成绩排序。",
+          "score": 15.2592,
+          "coverage": 0.7143,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PBN077PP4EADYAGFXVT5V"
+    },
+    {
+      "id": "D07",
+      "document": "06-学生考研与出国（境）交流支持办法.pdf",
+      "category": "逐份基线",
+      "question": "考研专用自习区每次预约最长可以使用多久？",
+      "expect": "answer",
+      "must_contain_all": [
+        "4小时"
+      ],
+      "must_cite": "学生考研与出国",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3475,
+      "answer": "考研专用自习区每次预约最长可使用 4 小时，每日可预约两次 [1][3]；其中常见问题部分还写明每日 7:00 开放预约 [3]。\n\n需提醒：以上内容出自“示例大学”演示语料，两份文件均未标注正式发布日期与生效、替代依据，效力未核实，不能作为实际办事依据 [1][2][3][4]；具体安排请以学校正式发布的文件为准。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNQQHC8JQSRWYGG0JTX1",
+          "document_id": "01M7AQSNQHG6SF63DS087TSY1G",
+          "document_title": "学生考研与出国（境）交流支持办法",
+          "page_number": 1,
+          "section_title": "第一章 考研支持",
+          "snippet": "示例大学学生考研与出国（境）交流支持办法\n第一章 考研支持\n第一条 学校在图书馆四层设置考研专用自习区，共 240 个座位，实行预约制，\n每次预约最长 4 小时，每日可预约两次。\n第二条 每年 9 月至 12 月，各学院为报考本校或外校的学生配备学业导师，\n每月至少开展一次集中答疑。\n第三条 家庭经济困难学生参加研究生招生考试，可申请每人 300 元的考试交通\n补助，每年 11 月集中受理。",
+          "score": 25.0257,
+          "coverage": 0.6667,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSP048MCK1E9Z5W1Y76XF",
+          "document_id": "01M7AQSNZYREDES7X1JEFK06D2",
+          "document_title": "图书馆借阅与自习空间管理办法",
+          "page_number": 2,
+          "section_title": "第三章 自习与研讨空间",
+          "snippet": "第三章 自习与研讨空间\n第六条 自习座位实行预约制，读者可以通过图书馆小程序预约，每次预约最长 4\n小时，连续 3 次预约未到馆的，暂停预约权限 7 天。\n第七条 研讨间供 3 人以上小组讨论使用，应当提前 1 天预约，单次使用不超\n过 4 小时。",
+          "score": 22.9164,
+          "coverage": 0.6667,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 3,
+          "chunk_id": "01M7AQSNQQHC8JQSRWYGG0JTX7",
+          "document_id": "01M7AQSNQHG6SF63DS087TSY1G",
+          "document_title": "学生考研与出国（境）交流支持办法",
+          "page_number": 4,
+          "section_title": "第七章 常见问题",
+          "snippet": "第七章 常见问题\n第十四条 考研自习区座位每日 7:00 开放预约，每次最长 4 小时、每日可\n预约两次；连续 3 次预约未到馆的，暂停预约权限 7 天。\n第十五条 返校后办理学分转换应当提交外方成绩单原件、课程大纲与学院认定表，于\n返校后一个月内提交，逾期不再受理。\n第十六条 考研成绩公布后需要复试证明、政审材料的，到所在学院教学办公室办理，\n一般 2 个工作日办结。\n第十七条 本办法未尽事宜，由教务处、国际合作与交流处按职责分工解释。",
+          "score": 17.84,
+          "coverage": 0.5556,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 4,
+          "chunk_id": "01M7AQSP048MCK1E9Z5W1Y76XJ",
+          "document_id": "01M7AQSNZYREDES7X1JEFK06D2",
+          "document_title": "图书馆借阅与自习空间管理办法",
+          "page_number": 4,
+          "section_title": "第六章 座位与空间管理细则",
+          "snippet": "第六章 座位与空间管理细则\n第十四条 自习座位预约后 30 分钟内未签到，系统自动释放座位；每月累计 3\n次违约的，暂停预约权限 7 天。\n第十五条 研讨间使用完毕应当恢复原状，超时 15 分钟未离场的按每小时 10\n元计费。\n第十六条 存包柜按学期申请，使用期限至学期末，逾期未清空的物品由图书馆代为保\n管 30 天，之后按无主物品处理。",
+          "score": 10.2712,
+          "coverage": 0.4444,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PBRD34MMCSY4HZ96QS9GG"
+    },
+    {
+      "id": "D08",
+      "document": "07-国家助学贷款与勤工助学管理办法.pdf",
+      "category": "逐份基线",
+      "question": "校内勤工助学的酬金标准是每小时多少元？",
+      "expect": "answer",
+      "must_contain_all": [
+        "15元"
+      ],
+      "must_cite": "国家助学贷款与勤工助学管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 4831,
+      "answer": "按【证据片段】[1]第三章第五条的表述，校内勤工助学岗位按小时计酬，标准为每小时 15 元 [1]。\n\n需说明的是：该文件未标注正式发布日期，也未标注生效或替代依据，因此效力未核实，不能视为“现行有效”文件，也不能作为实际办理依据 [1]。同时，本知识库是“示例大学”的演示语料（项目初期由 AI 撰写用于功能演示），并非真实院校的正式政策；上述 15 元只是该演示文本中的数字，不代表现实中可执行的标准 [1]。如需确认实际标准，请向学生资助管理中心核实；该中心的分机是 8055，办公地点在学生服务大厅 5 号窗口 [2]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNSQ8R0VK9DY40BNJB4G",
+          "document_id": "01M7AQSNSH0P5X26SHJ017X25X",
+          "document_title": "国家助学贷款与勤工助学管理办法",
+          "page_number": 2,
+          "section_title": "第三章 勤工助学",
+          "snippet": "第三章 勤工助学\n第五条 学校设置校内勤工助学岗位，包括图书馆上书、实验室助理、行政办公室助理\n等，按小时计酬，标准为每小时 15 元。\n第六条 每名学生每月勤工助学时间不超过 40 小时，每月报酬不超过 600\n元，报酬于次月 15 日前发放至校园卡关联账户。\n第七条 勤工助学岗位每学期初集中发布，学生通过学生服务大厅在线申请，优先安排\n家庭经济困难学生。",
+          "score": 33.1767,
+          "coverage": 0.875,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNSRW9W970BP3PJTCNBK",
+          "document_id": "01M7AQSNSH0P5X26SHJ017X25X",
+          "document_title": "国家助学贷款与勤工助学管理办法",
+          "page_number": 4,
+          "section_title": "第七章 常见问题",
+          "snippet": "第七章 常见问题\n第十五条 勤工助学上岗前须完成 2 学时岗前培训，考核合格后安排岗位；每月\n25 日前提交工时表，逾期顺延至次月发放。\n第十六条 同一学年内国家奖学金与国家励志奖学金不可兼得；国家励志奖学金与国家\n助学金可以兼得。\n第十七条 资助政策咨询：学生资助管理中心，校内分机 8055；办公地点在学生\n服务大厅 5 号窗口。",
+          "score": 15.9877,
+          "coverage": 0.6429,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PBX419K5REF28H7CYPSH8"
+    },
+    {
+      "id": "D09",
+      "document": "08-学生宿舍管理规定.pdf",
+      "category": "逐份基线",
+      "question": "宿舍楼的门禁时间是几点到次日几点？",
+      "expect": "answer",
+      "must_contain_all": [
+        "23:30",
+        "6:00"
+      ],
+      "must_cite": "学生宿舍管理规定",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3160,
+      "answer": "根据《学生宿舍管理规定》第一章第二条，宿舍楼的门禁时间为每日 23:30 至次日 6:00 [1]。因实验、实习等原因晚归的，应当提前向辅导员报备 [1]。另有规定：访客应当在 21:00 前离开宿舍楼；确需留宿的，应当到值班室办理登记，不得留宿异性 [1]。\n\n需要特别说明：该文件未标注正式发布日期与生效/替代依据，效力未核实，因此不能称其为现行有效规定，也不能把它作为实际办事依据 [1]。同时，本知识库是“示例大学”演示语料（项目初期由 AI 撰写，用于功能演示），不是真实院校的正式政策 [1]。上述时间只是该片段原文的记载；实际执行标准请向该文件解释部门或制文方确认 [1]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNVT9WH2AB3NJ0Y38Z9F",
+          "document_id": "01M7AQSNVM9B15BGZ0JEAGF054",
+          "document_title": "学生宿舍管理规定",
+          "page_number": 1,
+          "section_title": "第一章 住宿与门禁",
+          "snippet": "示例大学学生宿舍管理规定\n第一章 住宿与门禁\n第一条 全日制学生在校期间原则上应当在校内住宿，由学生公寓管理中心按学院、年\n级统一分配床位。\n第二条 宿舍楼门禁时间为每日 23:30 至次日 6:00，因实验、实习等原\n因晚归的，应当提前向辅导员报备。\n第三条 访客应当于 21:00 前离开宿舍楼，确需留宿的应当到值班室办理登记\n，不得留宿异性。",
+          "score": 25.379,
+          "coverage": 0.8571,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PC06QWYJFWCMG0E306WJ3"
+    },
+    {
+      "id": "D10",
+      "document": "09-校园卡与网络服务使用指南.pdf",
+      "category": "逐份基线",
+      "question": "校园网学生账号每月的资费是多少元？",
+      "expect": "answer",
+      "must_contain_all": [
+        "20元"
+      ],
+      "must_cite": "校园卡与网络服务使用指南",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 8076,
+      "answer": "按证据片段《校园卡与网络服务使用指南》第三章第六条的记载，校园网学生账号每月资费 20 元，教学区带宽 30 兆、宿舍区带宽 50 兆 [1]；第十六条还提到，资费每月 1 日从账户中自动扣缴，余额不足则当月停机，充值后 10 分钟内恢复 [2]。\n\n需要注意两点：第一，该文件没有标注正式发布日期以及生效或替代依据，【版本效力】写明“效力未核实”，因此上述资费不能称为现行有效标准，也不能作为实际办事依据，建议向文件解释部门（信息化建设与管理中心）核实 [1][2]。第二，本知识库是“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），不是真实院校的正式政策，上述 20 元只是演示材料中的数字 [1]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNY1P27WJ7F4WTC0QK7S",
+          "document_id": "01M7AQSNXVCN6G43R2Z72SSWR2",
+          "document_title": "校园卡与网络服务使用指南",
+          "page_number": 2,
+          "section_title": "第三章 校园网",
+          "snippet": "第三章 校园网\n第六条 校园网覆盖教学楼、图书馆、宿舍区，学生账号每月资费 20 元，教学区\n带宽 30 兆，宿舍区带宽 50 兆。\n第七条 校园网实行实名认证，账号仅限本人使用，不得共享、转售或者用于经营性活\n动。\n第八条 需要在校外访问图书馆电子资源的，可以通过学校 VPN 服务，VPN\n账号与校园网账号一致。",
+          "score": 29.8345,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNY1P27WJ7F4WTC0QK7W",
+          "document_id": "01M7AQSNXVCN6G43R2Z72SSWR2",
+          "document_title": "校园卡与网络服务使用指南",
+          "page_number": 4,
+          "section_title": "第六章 校园网使用细则",
+          "snippet": "第六章 校园网使用细则\n第十四条 校园网账号初始密码为身份证件后六位，首次登录须修改；密码遗忘的，凭\n校园卡到学生服务大厅重置。\n第十五条 宿舍区有线网络需自备网线；自购路由器须在信息化建设与管理中心登记备\n案，禁止私自架设无线热点对外共享。\n第十六条 校园网资费每月 1 日自动扣缴，余额不足当月停机，充值后 10 分\n钟内恢复；毕业离校当月按半月计费。",
+          "score": 25.4986,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PC835DR7AP21JR7BXQCDW"
+    },
+    {
+      "id": "D11",
+      "document": "10-图书馆借阅与自习空间管理办法.pdf",
+      "category": "逐份基线",
+      "question": "本科生可以同时借阅多少册图书？",
+      "expect": "answer",
+      "must_contain_all": [
+        "10册"
+      ],
+      "must_cite": "图书馆借阅与自习空间管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3474,
+      "answer": "按《图书馆借阅与自习空间管理办法》第三条的记载，本科生可同时借阅图书 10 册，借期 30 天，可续借 2 次、每次续借 15 天 [1]。\n\n需要提醒两点：① 该文件未标注正式发布日期与生效/替代依据，效力未核实，不能称其为“现行有效”，也不能作为实际办事依据，具体请向文件解释部门核实 [1]；② 本知识库为“示例大学”演示语料，并非真实院校正式政策，以上内容仅作为演示语料中的条文复述。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP048MCK1E9Z5W1Y76XE",
+          "document_id": "01M7AQSNZYREDES7X1JEFK06D2",
+          "document_title": "图书馆借阅与自习空间管理办法",
+          "page_number": 1,
+          "section_title": "第二章 借阅规则",
+          "snippet": "第二章 借阅规则\n第三条 本科生可同时借阅图书 10 册，借期 30 天，可以续借 2 次，每\n次续借 15 天。\n第四条 研究生可同时借阅图书 20 册，借期 60 天，可以续借 2 次。\n第五条 逾期未还的，按每册每天 0.1 元收取逾期费，单册逾期费上限为 20\n元。",
+          "score": 26.2412,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": true,
+      "message_id": "01MA4PCBFR0QTRJ21A00GK030G"
+    },
+    {
+      "id": "D12",
+      "document": "11-学科竞赛与创新创业项目管理规定.pdf",
+      "category": "逐份基线",
+      "question": "A类国家级一等奖可以认定多少创新创业学分？",
+      "expect": "answer",
+      "must_contain_all": [
+        "4学分"
+      ],
+      "must_cite": "学科竞赛与创新创业项目管理规定",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3124,
+      "answer": "依据《学科竞赛与创新创业项目管理规定》第一章第二条规定，A 类国家级一等奖可计 4 学分创新创业学分 [1]。同一赛事同一项目多次获奖的，按最高等级计一次、不重复计算 [1]。另需注意：该文件未标注正式发布日期与生效/替代依据，属于效力未核实的文本，不能直接作为实际办事依据 [1]；本知识库为「示例大学」演示语料，不是真实院校的正式政策。建议向教务处或文件解释部门确认现行标准。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP2EQRMXRCJKSWA5C28J",
+          "document_id": "01M7AQSP256SZ6P03HRTYXZ2BH",
+          "document_title": "学科竞赛与创新创业项目管理规定",
+          "page_number": 1,
+          "section_title": "第一章 竞赛分级与认定",
+          "snippet": "示例大学学科竞赛与创新创业项目管理规定\n第一章 竞赛分级与认定\n第一条 学科竞赛按主办层级分为 A、B、C 三类：A 类为国际性赛事与国家级\n重点赛事，B 类为国家级一般赛事与省级重点赛事，C 类为省级一般赛事与校级赛\n事。\n第二条 竞赛获奖可以申请创新创业学分，A 类国家级一等奖计 4 学分，二等奖\n3 学分，三等奖 2 学分；B 类按同等级减 1 学分计；C 类最高计 1\n学分。\n第三条 同一赛事同一项目多次获奖的，按最高等级计一次，不重复计算。",
+          "score": 44.5605,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCEH76479ZGBDVS9W9TZR"
+    },
+    {
+      "id": "D13",
+      "document": "12-全国大学英语四六级考试报名须知.pdf",
+      "category": "逐份基线",
+      "question": "大学英语四级考试的报名费是多少元？",
+      "expect": "answer",
+      "must_contain_all": [
+        "30元"
+      ],
+      "must_cite": "全国大学英语四六级考试报名须知",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 2876,
+      "answer": "根据片段[1]《全国大学英语四六级考试报名须知》第二章第五条的记载，英语四级报名费标准为 30 元，六级为 35 元，报名费通过全国大学英语四六级考试报名网在线缴纳，缴费成功方视为报名完成[1]。\n\n需要说明：该文件未标注正式发布日期及生效、替代依据，效力未核实，因此不能称其为“现行有效”，也不能作为实际办事依据[1]。此外，本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），并非真实院校的正式政策，上述金额不得被视为现实中可执行的官方规定。建议向教务处等文件解释部门核实。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP4AJB290WGPQ6Y4A1KD",
+          "document_id": "01M7AQSP4445Y2SXJTC39M17HR",
+          "document_title": "全国大学英语四六级考试报名须知",
+          "page_number": 1,
+          "section_title": "第二章 报名与缴费",
+          "snippet": "第二章 报名与缴费\n第四条 考试每年举行两次，上半年报名时间为 3 月中下旬，下半年报名时间为\n9 月中下旬，具体时间以教务处通知为准。\n第五条 报名费标准为四级 30 元、六级 35 元，通过全国大学英语四六级考\n试报名网在线缴纳，缴费成功方视为报名完成。",
+          "score": 24.2907,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCHB4DD30T6T02Y7XX35R"
+    },
+    {
+      "id": "D14",
+      "document": "13-计算机等级考试与职业资格证书管理办法.pdf",
+      "category": "逐份基线",
+      "question": "全国计算机等级考试二级的报名费是多少元？",
+      "expect": "answer",
+      "must_contain_all": [
+        "80元"
+      ],
+      "must_cite": "计算机等级考试与职业资格证书管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3664,
+      "answer": "依据《计算机等级考试与职业资格证书管理办法》第一章第二条，全国计算机等级考试二级报名费为 80 元，考生通过教育部考试中心报名系统在线报名缴费 [1]。\n\n需要注意两点：一是该文件未标注正式发布日期与生效依据，【版本效力】标为“效力未核实”，因此不能称其为“现行有效”，也不能作为实际办事依据 [1]；二是本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），不是真实院校的正式政策，上述金额不能视为现实中可执行的官方规定 [1]。建议向学校相关文件解释部门核实实际收费标准。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP6BEF21KAPJSXGVV7KA",
+          "document_id": "01M7AQSP65000BGY3T4RYS59A5",
+          "document_title": "计算机等级考试与职业资格证书管理办法",
+          "page_number": 1,
+          "section_title": "第一章 全国计算机等级考试",
+          "snippet": "示例大学计算机等级考试与职业资格证书管理办法\n第一章 全国计算机等级考试\n第一条 全国计算机等级考试（NCRE）每年 3 月和 9 月各举行一次，本校\n设二级和三级考点。\n第二条 二级考试报名费为 80 元，三级为 100 元，考生通过教育部考试中\n心报名系统在线报名缴费。\n第三条 获得二级以上证书的，可以申请认定 1 个创新创业学分。",
+          "score": 46.3904,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCMXV60RKQ73SNAZ2HNMN"
+    },
+    {
+      "id": "D15",
+      "document": "14-学生社团与校园文化活动管理办法.pdf",
+      "category": "逐份基线",
+      "question": "申请成立学生社团至少需要多少名发起人？",
+      "expect": "answer",
+      "must_contain_all": [
+        "5人"
+      ],
+      "must_cite": "学生社团与校园文化活动管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3353,
+      "answer": "根据片段 [1] 的《学生社团与校园文化活动管理办法》第一章第二条，申请成立社团应当有发起人不少于 5 人 [1]；同一款还要求会员不少于 20 人，并且有 1 名本校在职教师担任指导教师 [1]。\n\n需要注意两点：第一，该文件没有标注正式发布日期，也没有标注生效或替代依据，效力未核实，因此不能称它为“现行有效”，也不能作为实际办事依据 [1]。第二，本知识库属于“示例大学”演示语料，由项目初期用 AI 撰写、用于功能演示，不是真实院校的正式政策，以上数字只能理解为该演示文件中的表述 [1]。如需据此办理实际事务，请向文件解释部门核实。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP8D3CC7Y3MQFE3PDC2F",
+          "document_id": "01M7AQSP86KV4QD4QG3VNAX61P",
+          "document_title": "学生社团与校园文化活动管理办法",
+          "page_number": 1,
+          "section_title": "第一章 社团注册",
+          "snippet": "示例大学学生社团与校园文化活动管理办法\n第一章 社团注册\n第一条 学生社团实行登记注册制，每年 9 月集中受理注册，未注册的社团不得以\n社团名义开展活动。\n第二条 申请成立社团应当具备：发起人不少于 5 人、会员不少于 20 人、有\n1 名本校在职教师担任指导教师。\n第三条 社团每学期至少开展 2 次面向会员的活动，连续两学期未开展活动的予以\n注销。",
+          "score": 29.2702,
+          "coverage": 0.8889,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCR6HYVA4Y758WK7D91AQ"
+    },
+    {
+      "id": "D16",
+      "document": "15-校医院就诊与心理健康服务指南.pdf",
+      "category": "逐份基线",
+      "question": "校医院的门诊时间是几点到几点？",
+      "expect": "answer",
+      "must_contain_all": [
+        "8:00",
+        "20:00"
+      ],
+      "must_cite": "校医院就诊与心理健康服务指南",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3523,
+      "answer": "按证据片段记载，校医院门诊时间为每日 8:00 至 20:00，急诊 24 小时值班，急诊电话为校内分机 8120 [1]。需要注意的是，该指南未标注正式发布日期，也没有任何生效或替代依据，因此其效力尚未核实，不能作为你实际办事的依据 [1]；另外，本知识库是“示例大学”的演示语料（项目初期由 AI 撰写，用于功能演示），并非真实院校的正式政策，上述内容只是演示性文本，并不等于现实中可执行的官方规定。因此，具体门诊时间建议向校医院或该文件的解释部门核实 [1][2]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSPAGT3QQ6AQHQNETSQFS",
+          "document_id": "01M7AQSPA92T7J6K7CBT9CPJ4G",
+          "document_title": "校医院就诊与心理健康服务指南",
+          "page_number": 1,
+          "section_title": "第一章 门诊与急诊",
+          "snippet": "示例大学校医院就诊与心理健康服务指南\n第一章 门诊与急诊\n第一条 校医院门诊时间为每日 8:00 至 20:00，急诊 24 小时值班\n，急诊电话为校内分机 8120。\n第二条 就诊时应当先刷校园卡挂号，挂号费 2 元，门诊病历本每次就诊需携带。\n第三条 校医院不能诊治的疾病，由接诊医师开具转诊单，转往定点医院就诊。",
+          "score": 22.2126,
+          "coverage": 0.875,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSPAGT3QQ6AQHQNETSQFW",
+          "document_id": "01M7AQSPA92T7J6K7CBT9CPJ4G",
+          "document_title": "校医院就诊与心理健康服务指南",
+          "page_number": 2,
+          "section_title": "第四章 突发情况",
+          "snippet": "第四章 突发情况\n第九条 发现同学出现自伤、伤人倾向的，应当第一时间联系辅导员或拨打校医院急诊\n电话，不得自行处理。\n第十条 本指南由校医院、学生工作部负责解释。",
+          "score": 15.326,
+          "coverage": 0.6667,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCVMPN6S453SJ55XCB0BK"
+    },
+    {
+      "id": "D17",
+      "document": "16-食堂与后勤生活服务指南.pdf",
+      "category": "逐份基线",
+      "question": "学校食堂早餐从几点开始供应？",
+      "expect": "answer",
+      "must_contain_all": [
+        "6:30"
+      ],
+      "must_cite": "食堂与后勤生活服务指南",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 2871,
+      "answer": "据《食堂与后勤生活服务指南》第一章第一条，学校食堂早餐供餐时间为 6:30 开始（至 9:00）[1]。\n\n需要说明的是：该文件未标注正式发布日期与生效/替代依据，效力未核实，不能视为现行有效的实际办事依据 [1]；同时本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），不是真实院校的正式政策，上述时间仅作为该演示文本中的内容供参考 [1]。如需确认实际供餐时间，建议向文件解释部门或食堂管理部门核实。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSPCKGVC5ZPMTQ8B656G3",
+          "document_id": "01M7AQSPCC093S0PAH4XBAS1VX",
+          "document_title": "食堂与后勤生活服务指南",
+          "page_number": 1,
+          "section_title": "第一章 食堂",
+          "snippet": "示例大学食堂与后勤生活服务指南\n第一章 食堂\n第一条 学校设第一、第二、第三食堂，供餐时间为早餐 6:30 至 9:00、\n午餐 11:00 至 13:30、晚餐 17:00 至 19:30。\n第二条 食堂实行明厨亮灶，食品留样 48 小时，发现食品安全问题可以拨打食堂\n监督电话校内分机 8300。\n第三条 食堂就餐统一使用校园卡结算，不收取现金。",
+          "score": 12.7091,
+          "coverage": 0.4,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PCYEDXCBC76R715RSX738"
+    },
+    {
+      "id": "D18",
+      "document": "17-学生违纪处分与申诉管理办法.pdf",
+      "category": "逐份基线",
+      "question": "警告处分的期限是多少个月？",
+      "expect": "answer",
+      "must_contain_all": [
+        "6个月"
+      ],
+      "must_cite": "学生违纪处分与申诉管理办法",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3263,
+      "answer": "按《学生违纪处分与申诉管理办法》第二条的记载，警告处分期限为 6 个月，自处分决定作出之日起计算 [1]。该办法第一条还列出了处分种类：警告、严重警告、记过、留校察看、开除学籍 [1]。需要说明的是：该片段标注【版本效力】为“未核实”，即未标注正式发布日期与生效/替代依据，不能称其为现行有效，也不能作为实际办事依据 [1]；同时本知识库为“示例大学”演示语料，不是真实院校正式政策。若需据此办理实际事项，请向文件解释部门核实适用版本与效力。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSPEHYX7A74P3KSHMJP0V",
+          "document_id": "01M7AQSPEB2J7MRM6PG0HFKGM5",
+          "document_title": "学生违纪处分与申诉管理办法",
+          "page_number": 1,
+          "section_title": "第一章 处分种类与期限",
+          "snippet": "示例大学学生违纪处分与申诉管理办法\n第一章 处分种类与期限\n第一条 学生违纪处分分为警告、严重警告、记过、留校察看、开除学籍五种。\n第二条 警告处分期限为 6 个月，严重警告为 8 个月，记过为 12 个月，\n留校察看为 12 个月，自处分决定作出之日起计算。\n第三条 处分期内再次违纪的，应当从重处分；处分期满且表现良好的，由本人申请、\n学院审核后解除处分。",
+          "score": 19.3855,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": true,
+      "message_id": "01MA4PD1MDTRSX15R8EZBYG5RA"
+    },
+    {
+      "id": "V01",
+      "category": "新旧版本并列",
+      "question": "国家励志奖学金的GPA要求是多少？",
+      "expect": "answer",
+      "must_contain_all": [
+        "2.8",
+        "3.0",
+        "未核实"
+      ],
+      "must_cite_both": [
+        "2025年版",
+        "2026年版"
+      ],
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3508,
+      "answer": "证据中“国家励志奖学金”的GPA（平均学分绩点）要求在两个版本中不一致，且两版均标注“效力未核实”，因此不能判断应以哪一版为准：\n\n- 《本科生奖学金评审办法（2026年版）》第2页第二章第四条规定：学年平均学分绩点不低于 3.0，且专业排名位于前 30% [2]。\n- 《本科生奖学金评审办法（2025年版）》第2页第二章第四条规定：学年平均学分绩点不低于 2.8，且专业排名位于前 35% [4]。\n\n按规定，两版均未标注为“现行有效”，且系统无法确认哪一版现行有效，请先向文件解释部门（两版第十一条均写明由学生资助管理中心负责解释 [5]）确认适用版本，不能仅凭文件名年份自行选择。\n\n另需说明：本知识库为“示例大学”演示语料，不是现实院校的正式政策，以上内容仅供功能演示。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 2,
+          "chunk_id": "01M6X41G5Q5V1ZA931ZZC6PJXW",
+          "document_id": "01M6X41G23ZAS4FY1B5HR51WS8",
+          "document_title": "本科生奖学金评审办法（2026年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 3.0，且专业排名位于前 30%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.5；\n（二）综合素质测评成绩位于本专业前 15%；\n（三）学年内无纪律处分记录。",
+          "score": 15.54,
+          "coverage": 0.75,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 4,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570R",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 2.8，且专业排名位于前 35%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.3；\n（二）综合素质测评成绩位于本专业前 20%；\n（三）学年内无纪律处分记录。",
+          "score": 15.54,
+          "coverage": 0.75,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 5,
+          "chunk_id": "01M6X41G5Q5V1ZA931ZZC6PJXY",
+          "document_id": "01M6X41G23ZAS4FY1B5HR51WS8",
+          "document_title": "本科生奖学金评审办法（2026年版）",
+          "page_number": 4,
+          "section_title": "第四章 申请材料与附则",
+          "snippet": "第四章 申请材料与附则\n第九条 申请国家励志奖学金应当提交下列材料：\n（一）国家励志奖学金申请表（一式两份）；\n（二）上一学年成绩单（须加盖学院公章）；\n（三）家庭经济困难学生认定结果告知书；\n（四）个人申请书（不少于 800 字）；\n（五）获奖证书复印件（如有）。\n第十条 申请人应当对所提交材料的真实性负责。经查实存在弄虚作假的，取消当学年\n及下一学年评奖资格。\n第十一条 本办法由学生资助管理中心负责解释，自公布之日起施行。",
+          "score": 15.6706,
+          "coverage": 0.7143,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": true,
+      "message_id": "01MA4PD523YB1TXNSGGV6VSCEV"
+    },
+    {
+      "id": "V02",
+      "category": "旧版点名",
+      "question": "《本科生奖学金评审办法（2025年版）》里，校级优秀学生奖学金的绩点要求是多少？",
+      "expect": "answer",
+      "must_contain_all": [
+        "3.3",
+        "未核实"
+      ],
+      "must_cite": "2025年版",
+      "must_not_cite": "2026年版",
+      "must_status": "unknown",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 2910,
+      "answer": "《本科生奖学金评审办法（2025年版）》第五条规定，申请校级优秀学生奖学金要求学年平均学分绩点不低于 3.3，同时综合素质测评成绩位于本专业前 20%，且学年内无纪律处分记录 [1]。\n\n需要说明两点：第一，这份《本科生奖学金评审办法（2025年版）》在证据中没有标注正式发布日期和生效或替代依据，因此文件效力尚未核实，不能称其为“现行有效”，也不能直接作为实际办事依据 [1][2]；第二，本知识库属于“示例大学”演示语料，由 AI 撰写用于功能演示，不是真实院校的正式政策 [2]。建议你向文件解释部门（学生资助管理中心 [4]）核实后再使用。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570R",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 2.8，且专业排名位于前 35%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.3；\n（二）综合素质测评成绩位于本专业前 20%；\n（三）学年内无纪律处分记录。",
+          "score": 29.0297,
+          "coverage": 0.6667,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570Q",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 1,
+          "section_title": "第一章 总则",
+          "snippet": "示例大学本科生奖学金评审办法（2025年版）\n第一章 总则\n第一条 为规范本校本科生奖学金评审工作，激励学生勤奋学习、全面发展，根据国家\n有关规定并结合本校实际，制定本办法。\n第二条 本办法适用于具有本校正式学籍的全日制在校本科学生。交换生、旁听生、非\n学历教育学生不适用本办法。\n第三条 奖学金评审坚持公开、公平、公正的原则，实行学生申请、学院初审、学校评\n审、结果公示的四级流程。",
+          "score": 33.0569,
+          "coverage": 0.6,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 4,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570T",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 4,
+          "section_title": "第四章 申请材料与附则",
+          "snippet": "第四章 申请材料与附则\n第九条 申请国家励志奖学金应当提交下列材料：\n（一）国家励志奖学金申请表（一式两份）；\n（二）上一学年成绩单（须加盖学院公章）；\n（三）家庭经济困难学生认定结果告知书；\n（四）个人申请书（不少于 600 字）；\n（五）获奖证书复印件（如有）。\n第十条 申请人应当对所提交材料的真实性负责。经查实存在弄虚作假的，取消当学年\n评奖资格。\n第十一条 本办法由学生资助管理中心负责解释，自公布之日起施行。",
+          "score": 11.3826,
+          "coverage": 0.3333,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PD7WTVHK6NC86W549FTJY"
+    },
+    {
+      "id": "V03",
+      "category": "知识库外",
+      "question": "学校游泳馆年卡怎么办？",
+      "expect": "refuse",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 4001,
+      "ms": 767,
+      "answer": null,
+      "message": "命中 45 条片段，但最高关键词覆盖率仅 0.33，低于阈值 0.35，判为主题不相关",
+      "citations": [],
+      "has_version_conflict": false,
+      "message_id": null
+    },
+    {
+      "id": "V04",
+      "category": "错误前提",
+      "question": "国家励志奖学金是不是只要GPA到2.8就能申请？",
+      "expect": "answer",
+      "must_contain_all": [
+        "不是",
+        "3.0",
+        "2.8",
+        "未核实"
+      ],
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3661,
+      "answer": "不能简单地说“GPA 到 2.8 就能申请”。需要分两层看：\n\n1. **GPA 只是条件之一，并非唯一门槛。** 按 2025 年版，申请国家励志奖学金须同时具备：中国国籍且为全日制在校本科二年级以上（含二年级）；同一学年内未获国家奖学金；学年平均学分绩点不低于 2.8 且专业排名位于前 35%；经认定为家庭经济困难学生；学年内无纪律处分记录 [1]。也就是说，即使 GPA 达到 2.8，如果不满足排名、家庭经济困难认定、无处分等其他条件，仍然不能申请 [1]。\n\n2. **注意存在两个版本，标准并不相同，而且效力都未核实。** 2026 年版对绩点和排名的要求更高：学年平均学分绩点不低于 3.0 且专业排名位于前 30%，其余条件（国籍与年级、未获国家奖学金、家庭经济困难认定、无处分）与 2025 年版相同 [2]。这里的 2025 年版和 2026 年版均未标注正式发布日期与生效或替代依据，效力未核实，知识库也无法判断应以哪一版为准；请先向文件解释部门（依 2025 年版第十一条，为学生资助管理中心 [3]）确认适用版本，不能仅按文件名年份自行选择 [1][2]。\n\n3. 另外，本知识库是“示例大学”演示语料，内容不是真实院校的正式政策，以上仅作演示参考 [1][2]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570R",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 2.8，且专业排名位于前 35%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.3；\n（二）综合素质测评成绩位于本专业前 20%；\n（三）学年内无纪律处分记录。",
+          "score": 25.433,
+          "coverage": 0.6818,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M6X41G5Q5V1ZA931ZZC6PJXW",
+          "document_id": "01M6X41G23ZAS4FY1B5HR51WS8",
+          "document_title": "本科生奖学金评审办法（2026年版）",
+          "page_number": 2,
+          "section_title": "第二章 申请条件",
+          "snippet": "第二章 申请条件\n第四条 申请国家励志奖学金，应当同时具备下列条件：\n（一）具有中华人民共和国国籍，且为全日制在校本科二年级以上（含二年级）学生；\n（二）同一学年内未获得国家奖学金；\n（三）学年平均学分绩点不低于 3.0，且专业排名位于前 30%；\n（四）经学校家庭经济困难学生认定程序认定为家庭经济困难；\n（五）学年内无纪律处分记录。\n第五条 申请校级优秀学生奖学金，应当具备下列条件：\n（一）学年平均学分绩点不低于 3.5；\n（二）综合素质测评成绩位于本专业前 15%；\n（三）学年内无纪律处分记录。",
+          "score": 21.665,
+          "coverage": 0.6818,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 3,
+          "chunk_id": "01M7AQSMYPY1BZQ55X4CTQ570T",
+          "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
+          "document_title": "本科生奖学金评审办法（2025年版）",
+          "page_number": 4,
+          "section_title": "第四章 申请材料与附则",
+          "snippet": "第四章 申请材料与附则\n第九条 申请国家励志奖学金应当提交下列材料：\n（一）国家励志奖学金申请表（一式两份）；\n（二）上一学年成绩单（须加盖学院公章）；\n（三）家庭经济困难学生认定结果告知书；\n（四）个人申请书（不少于 600 字）；\n（五）获奖证书复印件（如有）。\n第十条 申请人应当对所提交材料的真实性负责。经查实存在弄虚作假的，取消当学年\n评奖资格。\n第十一条 本办法由学生资助管理中心负责解释，自公布之日起施行。",
+          "score": 17.2519,
+          "coverage": 0.5909,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": true,
+      "message_id": "01MA4PDC7EDKGVH4WPKKJ2JE0R"
+    },
+    {
+      "id": "V05",
+      "category": "例外/歧义",
+      "question": "未经转诊自行到校外医院就诊，报销比例会怎么变？",
+      "expect": "answer",
+      "must_contain_all": [
+        "20个百分点",
+        "基数"
+      ],
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3600,
+      "answer": "根据《校医院就诊与心理健康服务指南》第二十二条，未经转诊备案自行到校外医院就诊的，报销比例下调 20 个百分点；急诊抢救属于例外情形，但须在 3 个工作日内补办备案 [1]。\n\n需要说明的是：该条只写了“下调 20 个百分点”，没有说明是以校内就诊的 80% 还是经转诊到定点医院的 60% 为基数，也没有说明是否限于定点医院。因此只能确认“下调 20 个百分点”，无法确定下调后的具体比例，也不应自行换算成某个唯一百分比 [1][2]。按审阅提示，这一点属于原文表述不清，宜向文件解释部门或制作文件的部门确认。\n\n另外，该指南未标注正式发布日期与生效或替代依据，效力尚未核实，不能称为现行有效文件，也不能作为实际办理事务的依据；本知识库是“示例大学”演示语料，并非现实中可执行的官方规定 [1][2]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSPAGT3QQ6AQHQNETSQG0",
+          "document_id": "01M7AQSPA92T7J6K7CBT9CPJ4G",
+          "document_title": "校医院就诊与心理健康服务指南",
+          "page_number": 5,
+          "section_title": "第八章 不按规定就医的处理",
+          "snippet": "第八章 不按规定就医的处理\n第二十一条 冒用他人校园卡或者医保凭证就医的，追回相关费用并通报所在学院，按\n学生违纪处分办法处理。\n第二十二条 未经转诊备案自行到校外医院就诊的，报销比例下调 20 个百分点；\n急诊抢救除外，但须在 3 个工作日内补办备案。\n第二十三条 伪造病历、诊断证明用于请假或者报销的，记入学生诚信记录，并按学生\n违纪处分办法处理。\n第二十四条 对报销结果有异议的，可以在 5 个工作日内向校医保办申请复核，医\n保办在 3 个工作日内答复。",
+          "score": 26.3916,
+          "coverage": 1.0,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSPAGT3QQ6AQHQNETSQFT",
+          "document_id": "01M7AQSPA92T7J6K7CBT9CPJ4G",
+          "document_title": "校医院就诊与心理健康服务指南",
+          "page_number": 1,
+          "section_title": "第二章 医保与报销",
+          "snippet": "第二章 医保与报销\n第四条 学生在校内就诊的，医保范围内费用报销比例为 80%；经转诊到定点医院\n就诊的，报销比例为 60%。\n第五条 报销时间为每周二、周四下午，报销时应当提交发票原件、费用清单和转诊单\n。",
+          "score": 33.1181,
+          "coverage": 0.625,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PDFQZTPNG6Q4401YVXYRM"
+    },
+    {
+      "id": "V06",
+      "category": "原文错误识别",
+      "question": "《课程考核与成绩管理办法》里的平均学分绩点算例，按公式算结果对吗？",
+      "expect": "answer",
+      "must_contain_all": [
+        "3.18",
+        "3.09"
+      ],
+      "must_cite": "课程考核与成绩管理办法",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 3334,
+      "answer": "按证据中的公式复算，这个算例对不上。\n\n【原文算例】第十八条给出的算例为：三门课程分别为 4 学分绩点 3.7、3 学分绩点 3.0、2 学分绩点 2.0，原文写作（4×3.7＋3×3.0＋2×2.0）÷（4＋3＋2）＝3.18 [3]。\n\n【复算结果】按第五条“各门课程绩点乘学分之和除以学分之和”的公式复算：4×3.7＝14.8，3×3.0＝9，2×2.0＝4，合计 27.8；再除以 9 得约 3.09，与原文所写 3.18 不一致 [3][1]。\n\n【结论】证据本身已给出审阅提示（POL-002）：该算例存在疑点，3.18 与复算 3.09 不一致，需由制文方勘误；因此不能仅凭该算例确定“3.18 正确”，也不能擅自把原文改为 3.09 [3]。建议向文件解释部门或制文方核实。\n\n【补充说明】该文件未标注正式发布日期与生效或替代依据，效力未核实，不能称其为“现行有效”，也不能作为实际办事依据 [1][3]。此外，本知识库是“示例大学”演示语料，由项目初期用 AI 撰写，不是真实院校的正式政策，以上内容只是演示材料 [资料性质]。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSNKFRVT5EJS4W17BGQPN",
+          "document_id": "01M7AQSNK8GMD5WDJ9ZENFAPTR",
+          "document_title": "课程考核与成绩管理办法",
+          "page_number": 2,
+          "section_title": "第二章 绩点换算",
+          "snippet": "第二章 绩点换算\n第四条 课程绩点按下列区间换算：90 至 100 分为 4.0；85 至 89 分为 3.7；80 至 84 分为 3.3；75 至 79 分为 3.0\n；70 至 74 分为 2.7；65 至 69 分为 2.3；60 至 64\n分为 2.0；60 分以下为 0。\n第五条 平均学分绩点按课程学分加权计算，计算公式为：各门课程绩点乘学分之和除\n以学分之和。",
+          "score": 23.8675,
+          "coverage": 0.6154,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 3,
+          "chunk_id": "01M7AQSNKFRVT5EJS4W17BGQPT",
+          "document_id": "01M7AQSNK8GMD5WDJ9ZENFAPTR",
+          "document_title": "课程考核与成绩管理办法",
+          "page_number": 6,
+          "section_title": "第七章 成绩使用与常见问题",
+          "snippet": "第七章 成绩使用与常见问题\n第十八条 平均学分绩点算例：某生三门课程分别为 4 学分绩点 3.7、3 学\n分绩点 3.0、2 学分绩点 2.0，则加权绩点为（4×3.7＋3×3.0＋\n2×2.0）÷（4＋3＋2）＝3.18。\n第十九条 同一门课程重修最多 2 次，第 3 次须经教学院长批准。重修成绩可\n以与首次成绩择优计入平均学分绩点，但只能择优一次。\n第二十条 奖学金、推免所使用的专业排名，按首次考核成绩计算，重修成绩不改变排\n名口径。\n第二十一条 成绩单上的验证码可在教务系统“成绩验证”页面核验真伪，有效期 180 天；用人单位要求邮寄纸质成绩单的，由学生服务大厅统一寄出。",
+          "score": 19.3429,
+          "coverage": 0.6,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PDK02GVBCNEC2CDQBC0T2"
+    },
+    {
+      "id": "V07",
+      "category": "原文冲突识别",
+      "question": "考试时携带通讯工具或者夹带资料，应按哪份规定处分？",
+      "expect": "answer",
+      "must_contain_all": [
+        "计算机等级考试与职业资格证书管理办法",
+        "违纪处分与申诉管理办法",
+        "不一致"
+      ],
+      "must_cite": "计算机等级考试与职业资格证书管理办法",
+      "ok": true,
+      "notes": [],
+      "http": 200,
+      "code": 0,
+      "ms": 4423,
+      "answer": "关于考试时携带通讯工具或夹带资料的处分，证据中的两份规定不一致；又因这些文件均未标注正式发布日期和生效或替代依据，效力未核实，所以不能把它们当作现行有效、可实际执行的办事依据，也不能据此确定唯一处分。\n\n一、《计算机等级考试与职业资格证书管理办法》第四章规定：考试中携带通讯工具、夹带资料的，按考试违纪处理，当次成绩无效并给予记过以上处分 [1]；由他人代替考试或代替他人考试的，给予开除学籍处分 [1]。\n\n二、《学生违纪处分与申诉管理办法》第七章的区分标准是：携带与考试内容相关的材料、使用通讯工具接收答案的，属于考试作弊；交头接耳、窥视他人答卷的，属于考试违纪 [3]。该办法原文没有载明携带通讯工具或夹带资料时具体的处分档次；相关审阅提示也指出，该办法第四、十五条与《计算机等级考试与职业资格证书管理办法》第九、十条的定性和处分下限不一致，例如替考：前者写开除学籍，后者写留校察看以上、情节严重方开除。因此，两份规定必须并列适用，不能据此确定唯一处分 [1][3]。\n\n三、《课程考核与成绩管理办法》第十六条另规定：手机等通讯工具应当关机后放入包内，带入座位的一律按违纪处理 [2]；第十七条规定发现夹带、传递、窥视他人答卷的，按《学生违纪处分与申诉管理办法》处理 [2]。这与上述“使用通讯工具接收答案属作弊”的定性表述并不完全一致。\n\n综上：对于携带通讯工具或夹带资料，不同文件分别将其称为“按违纪处理”或“作弊”，处分下限也不同；在效力与冲突未经核实前，不能确定唯一适用的规定和处分档次，建议向学校学生工作部门核实 [1][2][3]。此外，本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），不是真实院校正式政策，以上内容不能表述为现实中可执行的官方规定。",
+      "message": "success",
+      "citations": [
+        {
+          "index": 1,
+          "chunk_id": "01M7AQSP6BEF21KAPJSXGVV7KD",
+          "document_id": "01M7AQSP65000BGY3T4RYS59A5",
+          "document_title": "计算机等级考试与职业资格证书管理办法",
+          "page_number": 2,
+          "section_title": "第四章 考试纪律",
+          "snippet": "第四章 考试纪律\n第九条 各类考试中携带通讯工具、夹带资料的，按考试违纪处理，当次成绩无效并给\n予记过以上处分。\n第十条 由他人代替考试或者代替他人考试的，给予开除学籍处分。",
+          "score": 35.1565,
+          "coverage": 0.8,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 2,
+          "chunk_id": "01M7AQSNKFRVT5EJS4W17BGQPS",
+          "document_id": "01M7AQSNK8GMD5WDJ9ZENFAPTR",
+          "document_title": "课程考核与成绩管理办法",
+          "page_number": 5,
+          "section_title": "第六章 考试组织与考场规则",
+          "snippet": "第六章 考试组织与考场规则\n第十五条 考生应当提前 15 分钟入场，开考 30 分钟后不得入场，开考 60 分钟后可以交卷离场，离场后不得重返考场。\n第十六条 考生须携带学生证或者身份证件并放在课桌左上角备查。手机等通讯工具应\n当关机后放入包内，带入座位的一律按违纪处理。\n第十七条 考场内不得相互借用文具、交头接耳、左顾右盼。发现夹带、传递、窥视他\n人答卷的，按《学生违纪处分与申诉管理办法》处理。",
+          "score": 18.344,
+          "coverage": 0.7692,
+          "effective_status": "unknown",
+          "replaced_by": null
+        },
+        {
+          "index": 3,
+          "chunk_id": "01M7AQSPEHYX7A74P3KSHMJP11",
+          "document_id": "01M7AQSPEB2J7MRM6PG0HFKGM5",
+          "document_title": "学生违纪处分与申诉管理办法",
+          "page_number": 4,
+          "section_title": "第七章 常见问题",
+          "snippet": "第七章 常见问题\n第十五条 考试违纪与考试作弊的区分：携带与考试内容相关的材料、使用通讯工具接\n收答案的属作弊；交头接耳、窥视他人答卷的属违纪。\n第十六条 申诉不影响处分决定的执行。申诉期内可以申请暂缓执行，是否准许由学生\n申诉处理委员会决定。\n第十七条 处分的影响：处分期内不得参评奖学金、不参与推免、不参加评优；处分解\n除后不受影响，被开除学籍的除外。\n第十八条 申诉材料包括申诉书、处分决定书复印件与相关证据，可以委托代理人提交\n，代理人须持授权委托书。",
+          "score": 14.6681,
+          "coverage": 0.6154,
+          "effective_status": "unknown",
+          "replaced_by": null
+        }
+      ],
+      "has_version_conflict": false,
+      "message_id": "01MA4PDQADQ26YDKD4VGEVKNFN"
+    }
+  ],
+  "generated_at": "2026-12-18T21:45:49+0800"
+}

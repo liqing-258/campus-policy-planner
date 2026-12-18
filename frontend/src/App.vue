@@ -9,7 +9,7 @@
  * 这里**不出现任何建设进度信息**（里程碑、接口条数、测试项数、阶段说明）。
  * 那些属于仓库文档与答辩材料；产品界面上只该有用户用得着的东西。
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, setUnauthorizedHandler, type Health } from './api/client'
 import { useAuthStore } from './stores/auth'
@@ -23,6 +23,9 @@ const router = useRouter()
 const route = useRoute()
 const health = ref<Health | null>(null)
 const healthError = ref('')
+/** R25：≤900px 的导航默认折叠为“菜单”，避免12个入口铺成三行挤走内容。 */
+const mobileNavOpen = ref(false)
+watch(() => route.fullPath, () => { mobileNavOpen.value = false })
 
 onMounted(async () => {
   // 3001（令牌失效）由 API 层统一回调过来。这里**必须走完整的登出**而不是只跳登录页：
@@ -143,6 +146,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
   <router-view v-if="isPublic" />
 
   <div v-else class="app">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
     <!-- 降级提示条：常驻不可关闭。未配模型时只说清"会发生什么"，不假装是故障 -->
     <div v-if="health && health.llm_mode === 'degraded'" class="degraded">
       <strong>降级模式</strong>
@@ -160,6 +164,15 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
           <small>校园政策理解与事务规划</small>
         </div>
       </div>
+
+      <button
+        v-if="auth.isLoggedIn && !healthError"
+        class="btn btn-sm btn-ghost nav-toggle"
+        type="button"
+        aria-controls="app-nav"
+        :aria-expanded="mobileNavOpen"
+        @click="mobileNavOpen = !mobileNavOpen"
+      ><span aria-hidden="true">☰</span> {{ mobileNavOpen ? '收起菜单' : '菜单' }}</button>
 
       <span class="divider" />
 
@@ -183,8 +196,12 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
     </header>
 
     <div class="main">
-      <aside v-if="auth.isLoggedIn && !healthError" class="side">
-        <nav>
+      <aside
+        v-if="auth.isLoggedIn && !healthError"
+        id="app-nav"
+        :class="['side', { open: mobileNavOpen }]"
+      >
+        <nav aria-label="主导航">
           <template v-for="group in navGroups" :key="group.title">
             <div class="nav-title">{{ group.title }}</div>
             <router-link
@@ -194,6 +211,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
               class="nav-item"
               active-class="on"
               :exact-active-class="item.to === '/' ? 'on' : ''"
+              @click="mobileNavOpen = false"
             >
               <span class="nav-icon">{{ item.icon }}</span>
               <span>{{ item.label }}</span>
@@ -213,7 +231,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
         </div>
       </aside>
 
-      <section class="content">
+      <section id="main-content" class="content" tabindex="-1">
         <div v-if="healthError" class="card">
           <h3>无法连接服务</h3>
           <p class="muted small">{{ healthError }}</p>
@@ -245,6 +263,22 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
   min-height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--c-primary);
+  color: #fff;
+  font-size: 13px;
+}
+
+.skip-link:focus {
+  top: 8px;
 }
 
 .degraded {
@@ -296,6 +330,11 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 .brand-text small {
   font-size: 11px;
   color: var(--c-text-2);
+}
+
+.nav-toggle {
+  display: none;
+  white-space: nowrap;
 }
 
 .divider {
@@ -500,29 +539,45 @@ nav {
   .main {
     flex-direction: column;
   }
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+  }
   .side {
+    display: none;
     width: 100%;
     height: auto;
     position: static;
     border-right: none;
     border-bottom: 1px solid var(--c-border);
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
   }
-  nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px;
+  .side.open {
+    display: flex;
   }
-  .nav-title,
-  .side-foot {
-    display: none;
+  .side nav {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .side .nav-title {
+    padding-top: 8px;
+  }
+  .side .side-foot {
+    margin-top: var(--space-2);
   }
   .brand-text small,
   .scope-label,
-  .page-title {
+  .page-title,
+  .who-text {
     display: none;
+  }
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
   }
   .content {
     padding: var(--space-3);

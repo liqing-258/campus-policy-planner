@@ -38,6 +38,7 @@ M6 在这个文件里加了四样东西
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 
@@ -321,6 +322,41 @@ def check_citations(answer: LlmAnswer, candidates: list[Candidate]) -> tuple[lis
             }
         citations.append(entry)
     return citations, rejected
+
+
+# ============================================================ 行内引用一致性（R25）
+_INLINE_CITE_RE = re.compile(r"\[(\d{1,3})\]")
+
+
+def inline_citation_indexes(text: str) -> list[int]:
+    """正文里实际出现的 [n] 编号（排序去重）。不是候选编号的也原样返回，交由审计。"""
+    return sorted({int(match.group(1)) for match in _INLINE_CITE_RE.finditer(text or "")})
+
+
+def reconcile_inline_citations(
+    text: str, citations: list[dict], candidates: list[Candidate],
+) -> tuple[str, dict]:
+    """让正文 [n] 与最终白名单引用一致（R25）。
+
+    - 正文写 [n]、且 n 是本轮真实候选，但模型忘了写进 cited：补进白名单；
+    - 正文/编号写了一个不在有效引用里的编号：从展示正文中删掉该标记并报告；
+    - cited 里有、正文没写：保留来源并标 cited_not_inline（不假装正文引过）。
+    这里只做语法/白名单一致性，不声称证明了“这句话在语义上由该片段支持”。
+    """
+    valid_ids = {c["index"] for c in citations}
+    inline_ids = set(inline_citation_indexes(text))
+    removed = sorted(inline_ids - valid_ids)
+    cleaned = _INLINE_CITE_RE.sub(
+        lambda m: m.group(0) if int(m.group(1)) in valid_ids else "", text or ""
+    )
+    cited_not_inline = sorted(valid_ids - inline_ids)
+    audit = {
+        "inline_indexes": sorted(inline_ids & valid_ids),
+        "cited_indexes": sorted(valid_ids),
+        "unmatched_inline_removed": removed,
+        "cited_not_inline": cited_not_inline,
+    }
+    return cleaned, audit
 
 
 # ============================================================ 追问建议
@@ -820,25 +856,48 @@ def _run_pipeline(question: str, *, user, conversation_id: str | None,
     problem: str | None = None
     citations: list[dict] = []
     rejected: list[int] = []
+    answer_text = answer.answer.strip()
+    inline_audit: dict = {}
     with recorder.node(NODE_VALIDATION) as node:
-        citations, rejected = check_citations(answer, outcome.candidates)
+        # R25：正文里写了有效候选编号但模型忘了放进 cited → 补入白名单；
+        # 不存在的编号会被剔出正文，不能一边删引用列表、一边把失效标记留在答案里。
+        allowed_ids = {c.index for c in outcome.candidates}
+        inline_before = inline_citation_indexes(answer.answer)
+        inline_promoted = [
+            i for i in inline_before if i in allowed_ids and i not in set(answer.cited)
+        ]
+        checked_answer = answer
+        if inline_promoted:
+            checked_answer = answer.model_copy(
+                update={"cited": list(dict.fromkeys([*answer.cited, *inline_promoted]))}
+            )
+        citations, rejected = check_citations(checked_answer, outcome.candidates)
+        answer_text, inline_audit = reconcile_inline_citations(
+            answer.answer, citations, outcome.candidates
+        )
+        inline_audit["inline_only_promoted"] = inline_promoted
+        rejected = sorted(set(rejected) | set(inline_audit["unmatched_inline_removed"]))
+        answer_text = answer_text.strip()
         node.detail = {
             "valid_citations": len(citations),
             "rejected_indexes": rejected,
             "sufficient": answer.sufficient,
+            "citation_audit": inline_audit,
         }
         if not answer.sufficient or not answer.answer.strip():
             problem = "insufficient"
             node.summary = "模型自评证据不足，按拒答处理"
-        elif not citations:
+        elif not citations or not answer_text:
             problem = "no_citation"
             node.summary = "答案没有一条有效引用，按拒答处理"
         else:
-            node.summary = (
-                f"{len(citations)} 条引用全部对应的原文"
-                if not rejected
-                else f"{len(citations)} 条引用有效，{len(rejected)} 个越界编号已剔除"
-            )
+            parts = [f"{len(citations)} 条引用全部对应的原文" if not rejected
+                     else f"{len(citations)} 条引用有效，{len(rejected)} 个越界编号已剔除"]
+            if inline_promoted:
+                parts.append(f"{len(inline_promoted)} 个正文编号补入引用")
+            if inline_audit["cited_not_inline"]:
+                parts.append(f"{len(inline_audit['cited_not_inline'])} 条仅列入cited未在正文标注")
+            node.summary = "；".join(parts)
 
     if problem == "insufficient":
         reason = "模型判定证据不足以回答该问题"
@@ -871,7 +930,7 @@ def _run_pipeline(question: str, *, user, conversation_id: str | None,
     run = recorder.finish(OUTCOME_ANSWERED)
     # 同 degraded 分支：先把会话行与运行记录写下去，再插消息
     db.session.flush()
-    message = _save_messages(conversation, question, answer.answer.strip(),
+    message = _save_messages(conversation, question, answer_text,
                              answer, citations, result, "llm",
                              workflow_run_id=run.id)
     db.session.commit()
@@ -880,7 +939,7 @@ def _run_pipeline(question: str, *, user, conversation_id: str | None,
         "conversation_id": conversation.id,
         "message_id": message.id,
         "question": question,
-        "answer": answer.answer.strip(),
+        "answer": answer_text,
         "citations": citations,
         "confidence": answer.confidence,
         "mode": "llm",
@@ -902,14 +961,22 @@ def _run_pipeline(question: str, *, user, conversation_id: str | None,
         "history_pairs": len(history) // 2,
         "conflicts": outcome.conflicts,
         "injection_suspected": outcome.injection_suspected,
+        "citation_audit": inline_audit,
         "workflow": serialize_run(run),
     }
-    if rejected:
+    if rejected or inline_audit["cited_not_inline"] or inline_audit["inline_only_promoted"]:
         # 剔除过引用但仍能给出可核验答案：正常返回，附警告让前端显示
         payload["citation_warnings"] = {
             "rejected_indexes": rejected,
-            "valid_indexes": [c["index"] for c in citations],
-            "note": "以下引用编号不在候选范围内，已剔除；剩余引用均已对应到原文",
+            "valid_indexes": sorted([c["index"] for c in citations]),
+            "inline_only_promoted": inline_audit["inline_only_promoted"],
+            "unmatched_inline_removed": inline_audit["unmatched_inline_removed"],
+            "cited_not_inline": inline_audit["cited_not_inline"],
+            "note": (
+                "已校验正文 [n] 与引用列表：越界/未对应原文的行内编号已移除；"
+                "正文写明且为本轮有效候选的编号已补入；仅列入列表未在正文标注的会单独提示。"
+                "这只证明编号对应原文，不等于逐句语义已验真。"
+            ),
         }
     return payload
 

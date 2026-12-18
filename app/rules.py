@@ -36,7 +36,7 @@ from app.errors import (
     RuleNotFound,
     SchemaInvalid,
 )
-from app.models import DocumentChunk, PolicyRule, db
+from app.models import AuditLog, DocumentChunk, PolicyRule, db
 from app.runtime import current_settings
 from app.schemas import ExtractRequest, RuleExtractionPayload, RulePatch, validate
 from shared.enums import (
@@ -391,8 +391,21 @@ def update_rule(rule_id: str, payload: dict) -> dict:
     if not changes:
         raise InvalidParam("至少需要一个待修改字段")
 
+    # R25：对已通过规则的任何内容修订，必须先回到待复核。原实现允许管理员
+    # 把 gpa 阈值、算子或适用人群改掉后，规则仍带着旧的 approved 标签继续参与匹配：
+    # 人复核过的是旧版本，新版本没有复核。若同一次请求显式带 review_status=approved，
+    # 视为“改完后一起复核通过”，仍走下面的完整可求值校验。
+    review_was_approved = rule.review_status == REVIEW_APPROVED
+    substantive_fields = {
+        "rule_type", "description", "field_key", "operator", "expected_value",
+        "target_group", "required_information", "effective_period",
+    }
+    edited = bool(set(changes) & substantive_fields)
     for key, value in changes.items():
         setattr(rule, key, value)
+    if review_was_approved and edited and "review_status" not in changes:
+        rule.review_status = REVIEW_NEEDS
+        rule.extraction_status = EXTRACT_SUGGESTED
 
     # 复核通过的前提是这条规则**可以被求值**。放一条没有算子的条件规则进匹配，
     # 结果就是用户看到"待人工核实"却又不知道为什么，等于没复核。
@@ -407,6 +420,18 @@ def update_rule(rule_id: str, payload: dict) -> dict:
     if rule.review_status == REVIEW_APPROVED and rule.extraction_status == EXTRACT_SUGGESTED:
         rule.extraction_status = EXTRACT_VERIFIED
 
+    # R24-E 起管理员写操作要求可追溯；规则修订同样记录字段名和结果状态，
+    # 不把具体画像/口令放入审计。
+    db.session.add(AuditLog(
+        id=new_ulid(), user_id=current_user().id, action="rule.update",
+        resource_type="policy_rule", resource_id=rule.id,
+        detail_json=json.dumps({
+            "changed_fields": sorted(changes),
+            "review_status": rule.review_status,
+            "requires_recheck": review_was_approved and edited,
+        }, ensure_ascii=False),
+        request_id=request.headers.get("X-Request-Id"),
+    ))
     db.session.commit()
     return _serialize(rule)
 

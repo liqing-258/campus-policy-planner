@@ -224,7 +224,33 @@ def test_patch_rule_updates_expected_value(client, admin_headers, policy):
     resp = client.patch(f"/api/v1/rules/{rule_id}", headers=admin_headers,
                         json={"expected_value": "2.8"})
     assert resp.status_code == 200
-    assert resp.get_json()["data"]["expected_value"] == "2.8"
+    data = resp.get_json()["data"]
+    assert data["expected_value"] == "2.8"
+    # R25：审过的是旧值，改为 2.8 后不能继续挂 approved 参与匹配。
+    assert data["review_status"] == "needs_review"
+    assert data["extraction_status"] == "suggested"
+
+
+def test_rule_edit_recheck_is_explicit_and_audited(app, client, admin_headers, policy):
+    """修改已通过规则要回待复核；同时显式带 approved 可原子完成改后复核。"""
+    from app.models import AuditLog, db
+    rule_id = policy["rule_codes"]["R-GPA"]
+    first = client.patch(
+        f"/api/v1/rules/{rule_id}", headers=admin_headers,
+        json={"field_key": "gpa", "operator": "gte", "expected_value": "3.1"},
+    ).get_json()["data"]
+    assert first["review_status"] == "needs_review"
+    again = client.patch(
+        f"/api/v1/rules/{rule_id}", headers=admin_headers,
+        json={"expected_value": "3.2", "review_status": "approved"},
+    ).get_json()["data"]
+    assert again["review_status"] == "approved" and again["expected_value"] == "3.2"
+    with app.app_context():
+        rows = db.session.execute(
+            db.select(AuditLog).where(AuditLog.action == "rule.update")
+        ).scalars().all()
+        assert len(rows) == 2
+        assert "expected_value" in rows[0].detail_json and "review_status" in rows[0].detail_json
 
 
 def test_patch_rule_not_found(client, admin_headers):

@@ -39,6 +39,8 @@ const viewport = ref<HTMLElement | null>(null)
 const content = ref<HTMLElement | null>(null)
 const canScroll = ref(false)
 const paused = ref(false)
+const motionAllowed = typeof window === 'undefined'
+  || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 let raf = 0
 let last = 0
@@ -63,7 +65,7 @@ function measure() {
 }
 
 function tick(now: number) {
-  raf = requestAnimationFrame(tick)
+  if (motionAllowed) raf = requestAnimationFrame(tick)
   const view = viewport.value
   if (!view || !canScroll.value || paused.value) return
   if (now < holdUntil) return
@@ -162,9 +164,11 @@ defineExpose({ measure })
   <div
     ref="viewport"
     class="scroll-box"
-    :class="{ live: canScroll, held: paused }"
+    :class="{ live: canScroll, held: paused || !motionAllowed }"
     @pointerenter="pause"
     @pointerleave="resume"
+    @focusin="pause"
+    @focusout="resume"
     @wheel.passive="onUserScroll"
     @touchstart.passive="onUserScroll"
   >
@@ -222,5 +226,6 @@ defineExpose({ measure })
 /* 悬停时压一下速度感：不改 scrollTop，只让光标变成"这里能点" */
 .scroll-box.held {
   cursor: default;
+  scrollbar-color: var(--c-border-strong) transparent;
 }
 </style>

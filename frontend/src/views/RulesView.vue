@@ -43,6 +43,138 @@ const elapsed = ref(0)
 
 const busyRule = ref('')
 
+/* R25：管理员在复核前可以把抽取错的字段/算子/阈值改对。
+ * 原来后端已有 RulePatch，但界面没有入口，只能直接点通过——例如一条
+ * `student_type equals 全日制在校本科生（具有本校正式学籍）` 的规则，按现选项
+ * 永远无法等于，通过后会错误输出 not_met。修改后必须重新复核，见 saveRule。 */
+const RULE_FIELD_OPTIONS = [
+  ['student_type', '学生类型'],
+  ['grade', '年级'],
+  ['gpa', '平均学分绩点'],
+  ['rank_percent', '专业排名百分比'],
+  ['disciplinary_record', '纪律处分记录'],
+  ['poverty_certified', '家庭经济困难认定'],
+  ['major', '专业'],
+  ['credits_earned', '已修学分'],
+  ['enrollment_status', '学籍状态'],
+] as const
+const RULE_FIELD_LABEL: Record<string, string> = Object.fromEntries(RULE_FIELD_OPTIONS)
+const RULE_OPERATOR_OPTIONS = [
+  ['equals', '等于'],
+  ['not_equals', '不等于'],
+  ['in', '属于集合（如 [2, 3]）'],
+  ['gte', '大于等于'],
+  ['lte', '小于等于'],
+  ['exists', '已填写/存在'],
+  ['contains_any', '包含任一值'],
+  ['manual_review', '转人工复核，不自动判定'],
+] as const
+const RULE_OPERATOR_LABEL: Record<string, string> = Object.fromEntries(RULE_OPERATOR_OPTIONS)
+const RULE_TYPE_OPTIONS = Object.entries(RULE_TYPE_LABEL)
+const EXPECTED_SUGGESTIONS: Record<string, string[]> = {
+  student_type: ['全日制在校本科生', '全日制在校专科生', '全日制在校硕士研究生', '全日制在校博士研究生', '非全日制研究生', '交换生', '旁听生'],
+  disciplinary_record: ['none', 'any'],
+  poverty_certified: ['yes', 'no'],
+  enrollment_status: ['enrolled', 'suspended', 'graduated'],
+}
+type RuleEditForm = {
+  rule_type: RuleRow['rule_type']
+  description: string
+  target_group: string
+  field_key: string
+  operator: string
+  expected_value: string
+  required_information: string
+  effective_period: string
+}
+const editingRuleId = ref('')
+const editForm = ref<RuleEditForm | null>(null)
+const editInitial = ref('')
+const editError = ref('')
+const savingRule = ref(false)
+const editExpectedOptions = computed(() =>
+  editForm.value ? EXPECTED_SUGGESTIONS[editForm.value.field_key] ?? [] : [],
+)
+
+function beginEdit(rule: RuleRow) {
+  editingRuleId.value = rule.id
+  editError.value = ''
+  editForm.value = {
+    rule_type: rule.rule_type,
+    description: rule.description,
+    target_group: rule.target_group ?? '',
+    field_key: rule.field_key ?? '',
+    operator: rule.operator ?? '',
+    expected_value: rule.expected_value ?? '',
+    required_information: rule.required_information ?? '',
+    effective_period: rule.effective_period ?? '',
+  }
+  editInitial.value = JSON.stringify(editForm.value)
+}
+
+function cancelEdit() {
+  editingRuleId.value = ''
+  editForm.value = null
+  editError.value = ''
+}
+
+async function saveRule(rule: RuleRow) {
+  const f = editForm.value
+  if (!f) return
+  editError.value = ''
+  if (!f.description.trim()) {
+    editError.value = '请填写规则说明。'
+    return
+  }
+  if (f.rule_type === 'eligibility' || f.rule_type === 'restriction') {
+    if (!f.operator) {
+      editError.value = '资格/限制条件必须选择算子，否则通过时后端会拒绝。'
+      return
+    }
+    if (f.operator !== 'manual_review' && !f.field_key) {
+      editError.value = '这个算子需要绑定一个画像字段；不自动判定请选「转人工复核」。'
+      return
+    }
+    if (f.operator !== 'manual_review' && !f.expected_value.trim()) {
+      editError.value = '这个算子需要填写预期值（阈值、比较值或枚举值）。'
+      return
+    }
+  }
+  if (JSON.stringify(f) === editInitial.value) {
+    cancelEdit()
+    notice.value = '内容没有变化，未提交修改。'
+    return
+  }
+  savingRule.value = true
+  try {
+    await api.patch<RuleRow>(`/rules/${rule.id}`, {
+      rule_type: f.rule_type,
+      description: f.description.trim(),
+      target_group: f.target_group.trim() || null,
+      field_key: f.field_key || null,
+      operator: f.operator || null,
+      expected_value: f.expected_value.trim() || null,
+      required_information: f.required_information.trim() || null,
+      effective_period: f.effective_period.trim() || null,
+    })
+    notice.value = rule.review_status === 'approved'
+      ? '规则修改已保存，原「已通过」已撤销并回到「待复核」。核对新配置后请重新点「通过」。'
+      : '规则修改已保存。请核对后决定是否通过；未通过不参与匹配。'
+    if (rule.review_status === 'approved' && reviewFilter.value === 'approved') {
+      reviewFilter.value = ''  // 否则退回待复核的规则会从当前筛选列表中消失，看起来像被删了
+    }
+    cancelEdit()
+    await loadRules()
+    await loadDocuments()
+  } catch (err) {
+    editError.value = err instanceof ApiError
+      ? `${err.code} · ${err.message}`
+      : (err instanceof Error ? err.message : '保存规则失败')
+  } finally {
+    savingRule.value = false
+  }
+}
+
 async function loadDocuments() {
   try {
     const data = await api.get<Paged<DocumentRow>>('/documents?page=1&page_size=100')
@@ -326,6 +458,11 @@ onMounted(loadDocuments)
         </span>
       </div>
 
+      <p v-if="currentSummary?.coverage" class="muted tiny coverage-note">
+        覆盖提示：{{ currentSummary.coverage.note }}
+        编辑/通过规则不会自动解除这条提示——未覆盖条件仍需业务人员对照原文逐项确认。
+      </p>
+
       <p v-if="loading" class="muted small">加载中…</p>
       <p v-else-if="!rules.length" class="muted small">
         该文件还没有规则。{{ auth.isAdmin ? '点上方「运行规则抽取」生成。' : '请管理员先抽取并复核。' }}
@@ -346,10 +483,11 @@ onMounted(loadDocuments)
           <p class="desc">{{ r.description }}</p>
 
           <div class="tuple">
-            <span v-if="r.field_key" class="mono tiny">field={{ r.field_key }}</span>
-            <span v-if="r.operator" class="mono tiny">op={{ r.operator }}</span>
-            <span v-if="r.expected_value" class="mono tiny">expected={{ truncate(r.expected_value, 40) }}</span>
-            <span v-if="!r.field_key && !r.operator" class="muted tiny">无判定条件（材料/流程类）</span>
+            <span v-if="r.field_key" class="muted tiny">画像字段：{{ RULE_FIELD_LABEL[r.field_key] ?? r.field_key }}</span>
+            <span v-if="r.operator" class="muted tiny">判定方式：{{ RULE_OPERATOR_LABEL[r.operator] ?? r.operator }}</span>
+            <span v-if="r.expected_value" class="muted tiny">预期值：{{ truncate(r.expected_value, 40) }}</span>
+            <span v-if="r.target_group" class="muted tiny">适用：{{ r.target_group }}</span>
+            <span v-if="!r.field_key && !r.operator" class="muted tiny">未绑定自动判定字段</span>
           </div>
 
           <blockquote class="quote">
@@ -363,6 +501,11 @@ onMounted(loadDocuments)
           <div v-if="auth.isAdmin" class="rule-actions">
             <button
               class="btn btn-ghost small-btn"
+              :disabled="savingRule"
+              @click="editingRuleId === r.id ? cancelEdit() : beginEdit(r)"
+            >{{ editingRuleId === r.id ? '收起编辑' : '编辑规则' }}</button>
+            <button
+              class="btn btn-ghost small-btn"
               :disabled="busyRule === r.id || r.review_status === 'approved'"
               @click="review(r, 'approved')"
             >通过</button>
@@ -372,9 +515,88 @@ onMounted(loadDocuments)
               @click="review(r, 'rejected')"
             >拒绝</button>
             <span class="muted tiny">
-              通过前请先核对引用原文；未通过的规则不参与匹配。
+              通过前请核对引用原文；修改已通过规则会先退回待复核。
             </span>
           </div>
+
+          <form
+            v-if="auth.isAdmin && editingRuleId === r.id && editForm"
+            class="rule-editor"
+            @submit.prevent="saveRule(r)"
+          >
+            <h4>编辑 {{ r.rule_code }} 的结构化判定</h4>
+            <p class="muted tiny">
+              只修改结构化配置，不改原文引用。保存后请重新核对原文；
+              已通过规则一旦修改会自动退回待复核，必须再点「通过」才参与匹配。
+            </p>
+            <div class="editor-grid">
+              <label>
+                <span>规则类型</span>
+                <select v-model="editForm.rule_type" class="select">
+                  <option v-for="[value, label] in RULE_TYPE_OPTIONS" :key="value" :value="value">
+                    {{ label }}
+                  </option>
+                </select>
+              </label>
+              <label class="wide">
+                <span>规则说明（给用户看的条件摘要）</span>
+                <input v-model="editForm.description" class="text-field" maxlength="500" required />
+              </label>
+              <label>
+                <span>适用人群 / 奖项（同名才归为同一套条件）</span>
+                <input v-model="editForm.target_group" class="text-field" maxlength="64"
+                       placeholder="例如：国家励志奖学金申请人" />
+              </label>
+              <label>
+                <span>画像字段（不绑定=人工/材料/流程）</span>
+                <select v-model="editForm.field_key" class="select">
+                  <option value="">不绑定画像字段</option>
+                  <option v-for="[value, label] in RULE_FIELD_OPTIONS" :key="value" :value="value">
+                    {{ label }}（{{ value }}）
+                  </option>
+                </select>
+              </label>
+              <label>
+                <span>判定算子</span>
+                <select v-model="editForm.operator" class="select">
+                  <option value="">未设置（仅非条件类可留空）</option>
+                  <option v-for="[value, label] in RULE_OPERATOR_OPTIONS" :key="value" :value="value">
+                    {{ label }}
+                  </option>
+                </select>
+              </label>
+              <label>
+                <span>预期值（阈值 / 比较值 / 枚举）</span>
+                <input v-model="editForm.expected_value" class="text-field" maxlength="200"
+                       list="rule-expected-options" placeholder="如：3.0、30、yes、none" />
+                <datalist id="rule-expected-options">
+                  <option v-for="item in editExpectedOptions" :key="item" :value="item" />
+                </datalist>
+              </label>
+              <label>
+                <span>需要补充的信息 / 说明</span>
+                <input v-model="editForm.required_information" class="text-field" maxlength="500" />
+              </label>
+              <label>
+                <span>有效时段</span>
+                <input v-model="editForm.effective_period" class="text-field" maxlength="64"
+                       placeholder="如：每年9月；无依据留空" />
+              </label>
+            </div>
+            <p class="muted tiny">
+              枚举参考：学生类型“全日制在校本科生/专科生/硕士研究生/博士研究生/非全日制研究生/交换生/旁听生”；
+              家庭经济困难认定 yes=已认定、no=未认定；纪律记录 none=无、any=有；学籍 enrolled/suspended/graduated。
+              算子为 manual_review 时不自动判定，也不参与“符合”的自动确认。
+            </p>
+            <p v-if="editError" class="err-line">{{ editError }}</p>
+            <div class="editor-actions">
+              <button type="submit" class="btn btn-sm" :disabled="savingRule">
+                {{ savingRule ? '保存中…' : '保存修改' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" :disabled="savingRule"
+                      @click="cancelEdit">取消</button>
+            </div>
+          </form>
         </li>
       </ul>
     </section>
@@ -487,6 +709,59 @@ onMounted(loadDocuments)
   gap: var(--space-2);
   align-items: center;
   flex-wrap: wrap;
+}
+
+.rule-editor {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--c-primary-border);
+  border-radius: 10px;
+  background: var(--c-surface-2);
+}
+
+.rule-editor h4 {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: var(--space-2) 0;
+}
+
+.editor-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--c-text-2);
+}
+
+.editor-grid label.wide { grid-column: span 2; }
+
+.text-field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-control);
+  padding: 8px 10px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+
+.editor-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 800px) {
+  .editor-grid { grid-template-columns: 1fr; }
+  .editor-grid label.wide { grid-column: auto; }
 }
 
 .small-btn {

@@ -255,6 +255,50 @@ def test_duplicate_citations_are_collapsed(app, client, student_headers, seeded,
     assert [c["index"] for c in data["citations"]] == [1, 2]
 
 
+# ============================================================ R25：行内 [n] 与 cited 一致性
+def test_valid_inline_citation_is_promoted_when_cited_omits_it(
+    app, client, student_headers, seeded, monkeypatch
+):
+    """正文写了真实候选 [1]、模型只在 cited 漏列：应按正文引用补入白名单。"""
+    configure_llm(app)
+    monkeypatch.setattr("app.llm._post", lambda body: (
+        fake_payload(answer_json("需要提交申请表 [1]。", [])), 10))
+    data = ask(client, student_headers).get_json()["data"]
+    assert [c["index"] for c in data["citations"]] == [1]
+    assert data["citation_audit"]["inline_only_promoted"] == [1]
+    assert data["citation_warnings"]["inline_only_promoted"] == [1]
+
+
+def test_invalid_inline_marker_is_removed_from_answer(
+    app, client, student_headers, seeded, monkeypatch
+):
+    """只删引用列表不够：正文不能再留着 [42] 这种不存在的出处。"""
+    configure_llm(app)
+    monkeypatch.setattr("app.llm._post", lambda body: (
+        fake_payload(answer_json("需要申请表与成绩单 [1][42]。", [1])), 10))
+    body = ask(client, student_headers).get_json()
+    assert body["code"] == 0
+    data = body["data"]
+    assert "[42]" not in data["answer"]
+    assert "[1]" in data["answer"]
+    assert data["citation_audit"]["unmatched_inline_removed"] == [42]
+    assert data["citation_warnings"]["rejected_indexes"] == [42]
+
+
+def test_cited_but_not_inline_is_reported_without_faking_a_marker(
+    app, client, student_headers, seeded, monkeypatch
+):
+    configure_llm(app)
+    monkeypatch.setattr("app.llm._post", lambda body: (
+        fake_payload(answer_json("需要申请表与成绩单。", [1])), 10))
+    body = ask(client, student_headers).get_json()
+    assert body["code"] == 0
+    data = body["data"]
+    assert data["citation_audit"]["cited_not_inline"] == [1]
+    assert data["citation_warnings"]["cited_not_inline"] == [1]
+    assert "[1]" not in data["answer"], "系统不能伪造模型没写的行内标注"
+
+
 # ============================================================ 降级
 def test_degraded_mode_returns_raw_candidates(app, client, student_headers, seeded):
     """未配置模型不是错误：返回 4006 + 原文片段，链路照跑。"""
