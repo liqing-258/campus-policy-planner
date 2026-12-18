@@ -97,6 +97,12 @@ class Document(db.Model):
     effective_status = db.Column(db.String(16), nullable=False, default="unknown")
     supersedes_id = db.Column(db.String(26), db.ForeignKey("documents.id"))
     scope_note = db.Column(db.String(200))
+    # R24-E（Q4 新增范围）：管理员对政策内容的复核记录。只表示“演示内容核对状态”，
+    # 不等于官方效力认定；初始一律 pending。
+    content_review_status = db.Column(db.String(16), nullable=False, default="pending")
+    content_review_note = db.Column(db.Text)
+    content_reviewed_by = db.Column(db.String(26))
+    content_reviewed_at = db.Column(db.DateTime)
     parse_status = db.Column(db.String(16), nullable=False, default="uploaded")
     parse_error = db.Column(db.Text)
     chunk_count = db.Column(db.Integer, nullable=False, default=0)
@@ -519,12 +525,31 @@ class DocumentRuleState(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
 
+# ------------------------------------------- 3.18 student_profiles（R24-E·Q4）
+class StudentProfile(db.Model):
+    """学生主动保存的最新画像（与每次匹配的历史快照分开）。
+
+    `match_sessions.profile_json` 是某个 time 点的一次申请快照，修改它等于篡改
+    历史。这里另存“当前画像”，供学生下次匹配或在个人资料页复用；每次用户保存
+    或管理员代为更新时整体写入，并记录更新时间/更新者。不保存任何自动推断。
+    """
+
+    __tablename__ = "student_profiles"
+
+    user_id = db.Column(
+        db.String(26), db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    profile_json = db.Column(db.Text, nullable=False, default="{}")
+    updated_by = db.Column(db.String(26), db.ForeignKey("users.id"))
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
 # 供 tools/init_db.py 与测试断言使用
 ALL_MODELS = (
     User, Document, DocumentChunk, Conversation, Message, PolicyRule,
     MatchSession, MatchResultItem, ActionPlan, Task, WorkflowRun,
     QaFeedback, CorrectionFeedback, AuditLog, CalendarEvent, Favorite,
-    DocumentRuleState,
+    DocumentRuleState, StudentProfile,
 )
 
 
@@ -547,16 +572,30 @@ def ensure_columns() -> list[str]:
     if "qa_feedback" not in inspector.get_table_names():
         return added
 
-    existing = {col["name"] for col in inspector.get_columns("qa_feedback")}
-    specs = (
-        ("status", "VARCHAR(16) NOT NULL DEFAULT 'pending'"),
-        ("admin_note", "TEXT"),
-        ("resolved_at", "DATETIME"),
-    )
-    for name, ddl in specs:
-        if name not in existing:
-            db.session.execute(text(f"ALTER TABLE qa_feedback ADD COLUMN {name} {ddl}"))
-            added.append(name)
+    tables = set(inspector.get_table_names())
+    specs_by_table = {
+        "qa_feedback": (
+            ("status", "VARCHAR(16) NOT NULL DEFAULT 'pending'"),
+            ("admin_note", "TEXT"),
+            ("resolved_at", "DATETIME"),
+        ),
+        "documents": (
+            ("content_review_status", "VARCHAR(16) NOT NULL DEFAULT 'pending'"),
+            ("content_review_note", "TEXT"),
+            ("content_reviewed_by", "VARCHAR(26)"),
+            ("content_reviewed_at", "DATETIME"),
+        ),
+    }
+    if not tables:
+        return added
+    for table, specs in specs_by_table.items():
+        if table not in tables:
+            continue
+        existing = {col["name"] for col in inspector.get_columns(table)}
+        for name, ddl in specs:
+            if name not in existing:
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+                added.append(name)
     if added:
         db.session.commit()
     return added

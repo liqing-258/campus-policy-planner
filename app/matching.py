@@ -191,8 +191,8 @@ def evaluate(rule: PolicyRule, profile: dict) -> dict:
             "user_value": None,
             "expected_value": rule.expected_value,
             "rationale": (
-                f"缺少字段 {rule.field_key}（{label}），无法判定「{rule.description}」；"
-                f"请补充 {rule.field_key} 后重新匹配。"
+                f"缺少「{label}」，无法判定「{rule.description}」；"
+                f"请补充「{label}」后重新匹配。"
             ),
         }
 
@@ -366,6 +366,7 @@ def run_match(document_id: str, payload: dict, user) -> dict:
                 "rule_summary": summary,
             },
         )
+    coverage = rule_states.summary_of(document.id).get("coverage")
 
     # ---------- 按奖项过滤（M6，补 M5 登记的缺口）----------
     # 同一份《奖学金评审办法》里常同时写着励志奖学金（绩点 ≥ 3.0）与优秀学生奖学金
@@ -479,6 +480,7 @@ def run_match(document_id: str, payload: dict, user) -> dict:
         "target_group": data.target_group,
         "filtered_out": filtered_out,
         "items": items,
+        "coverage": coverage,
         "disclaimer": DISCLAIMER,
         "created_at": session.created_at.isoformat() + "Z",
     }
@@ -544,6 +546,10 @@ def load_session(session_id: str, user) -> dict:
             "total": session.sum_met + session.sum_not_met + session.sum_unknown,
         },
         "items": items,
+        "coverage": (
+            rule_states.summary_of(session.document_id).get("coverage")
+            if match_doc else None
+        ),
         "disclaimer": DISCLAIMER,
         "created_at": session.created_at.isoformat() + "Z",
     }

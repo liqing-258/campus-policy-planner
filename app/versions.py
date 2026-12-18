@@ -165,11 +165,15 @@ def _hint(group: list[_Version], newest: _Version) -> str:
     active = [v for v in group if v.effective_status == "active"]
     if len(active) == 1:
         parts.append(f"当前标注为「现行有效」的是《{active[0].title}》")
+        parts.append("请核对是否适用于你的申请年度；若条款冲突以官方答复为准")
     elif not active:
-        parts.append("两份都未标注为「现行有效」，无法自动判断应以哪份为准")
+        # R24-B：演示语料无发布日期/生效/替代依据，文件名年份不能充当效力。
+        # 不再追加“以较新且有效的一份为准”这类没有来源的指令。
+        parts.append("两版均未标注为「现行有效」，仅凭这些文件无法判断应以哪份为准")
+        parts.append("请先向文件解释部门确认适用版本，不能仅按文件名年份自行选择")
     else:
         parts.append("多份都标注为「现行有效」，标注本身存在冲突，请人工核对")
-    parts.append("请以上述较新且有效的一份为准；若条款互相冲突，以原文为准")
+        parts.append("确认前不要把任一版当作唯一有效依据")
     return "；".join(parts) + "。"
 
 

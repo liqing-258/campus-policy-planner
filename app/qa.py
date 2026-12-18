@@ -119,6 +119,13 @@ SYSTEM_PROMPT = """你是校园政策问答助手，服务对象是本校学生�
    ① 不得把它当作当前要求；② 若同一问题在证据里既有现行有效版、又有已被替代版，
    **直接按现行有效版回答**，并一句话说明旧版已被替代，**不要回答"无法判断以哪版为准"**——
    证据本身已经给出了哪版作数；③ 只有在证据里**找不到任何**现行有效版本时，才说明旧版已失效、建议核实。
+8. **效力未核实就不选边**。若证据标了「未核实」、或给出了【版本冲突提示】，不得称某版为“现行有效”
+   “已被替代”或“以最新版为准”，也不得仅凭文件名年份自行挑选。用户未点名版本时，应说明存在多个版本、
+   各自差异与效力待核实，并建议向文件解释部门确认；用户点名某版时，按该版原文作答并注明只是所点名版本。
+   【资料性质】中的“示例大学演示语料”说明必须保留，不得把演示结论包装成真实学校的正式政策。
+9. **遇到【审阅提示】必须如实说明疑点**。这些是已核对的原文冲突、歧义或算例错误：
+   不能替用户选一个“正确版本”或静默修正原文；应说明原文之间的差异/待核实之处。若题目正好询问
+   涉及该疑点的具体结论，要明确“不能仅据此确定”，并建议咨询文件解释部门/制文方。
 
 输出格式：只输出一个 JSON 对象，不要 Markdown 代码块，不要任何解释文字。字段如下：
 {
@@ -134,6 +141,8 @@ SYSTEM_PROMPT = """你是校园政策问答助手，服务对象是本校学生�
 USER_TEMPLATE = """【证据片段】
 {evidence}
 
+{conflict_notice}
+{scope_notice}
 【问题】
 {question}
 
@@ -146,6 +155,7 @@ HISTORY_TEMPLATE = """【对话历史】（仅用于理解"它/那/还要"之类
 
 EVIDENCE_ITEM = """[{index}] 文件《{title}》{location}{version_note}
 {content}
+{review_note}
 """
 
 # 证据块里的版本标注。为什么必须写进证据而不是只放接口字段：
@@ -162,6 +172,14 @@ _VERSION_NOTE_REPLACED_UNKNOWN = (
     "不得作为当前标准。"
 )
 _VERSION_NOTE_EXPIRED = "\n【版本效力】本文件已失效，以下条款不得作为当前标准。"
+_VERSION_NOTE_UNVERIFIED = (
+    "\n【版本效力】该文件未标注正式发布日期与生效/替代依据，效力未核实；"
+    "不得称其为“现行有效”，也不能作为实际办事依据。"
+)
+_SCOPE_NOTE = (
+    "【资料性质】本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），"
+    "不是真实院校正式政策，不得表述为现实中可执行的官方规定。\n"
+)
 
 
 def _version_note(candidate: Candidate) -> str:
@@ -178,6 +196,9 @@ def _version_note(candidate: Candidate) -> str:
         return _VERSION_NOTE_REPLACED_UNKNOWN
     if status == EFFECTIVE_EXPIRED:
         return _VERSION_NOTE_EXPIRED
+    if status == "unknown":
+        # R24-B：演示语料没有可证实的发布日期/效力；不能沉默得像“现行有效”。
+        return _VERSION_NOTE_UNVERIFIED
     return ""
 
 
@@ -191,6 +212,8 @@ def _location(candidate: Candidate) -> str:
 
 
 def build_evidence(candidates: list[Candidate]) -> str:
+    from app.policy_notes import review_note_for
+
     blocks = [
         EVIDENCE_ITEM.format(
             index=c.index,
@@ -198,6 +221,7 @@ def build_evidence(candidates: list[Candidate]) -> str:
             location=_location(c),
             version_note=_version_note(c),
             content=c.content.strip(),
+            review_note=review_note_for(c.document_title, c.content),
         )
         for c in candidates
     ]
@@ -209,8 +233,22 @@ def build_user_prompt(question: str, candidates: list[Candidate],
     prefix = ""
     if history:
         prefix = HISTORY_TEMPLATE.format(history=format_history(history))
+    from app import versions
+
+    conflict_lines: list[str] = []
+    for conflict in versions.detect(candidates):
+        if conflict.get("hint"):
+            conflict_lines.append("- " + conflict["hint"])
+    notice = ""
+    if conflict_lines:
+        notice = (
+            "【版本冲突提示】下列文件是同一政策的不同版本，系统无法确认哪一版现行有效。"
+            "未获用户点名时，不得自行选边或使用“现行/最新版”措辞；应并列说明差异，"
+            "并请用户向文件解释部门核实适用版本。\n" + "\n".join(conflict_lines) + "\n"
+        )
     return prefix + USER_TEMPLATE.format(
-        evidence=build_evidence(candidates), question=question.strip()
+        evidence=build_evidence(candidates), question=question.strip(),
+        conflict_notice=notice, scope_notice=_SCOPE_NOTE,
     )
 
 
@@ -615,8 +653,12 @@ def ask_question(question: str, *, user, conversation_id: str | None = None,
         node.detail = intent
 
     history: list[dict] = []
-    if use_history and conversation_id:
-        history = load_history(conversation_id)
+    if conversation_id:
+        # R24-C：先验证会话归属，再读取历史、改写与调用模型。旧实现直到
+        # 成功生成后才校验，期间已把别人的历史发给模型；ULID 不是访问控制。
+        _load_conversation(user.id, conversation_id)
+        if use_history:
+            history = load_history(conversation_id)
 
     try:
         return _run_pipeline(
@@ -640,7 +682,10 @@ def ask_question(question: str, *, user, conversation_id: str | None = None,
             exc.payload["workflow"]["error"] = exc.message
         # 拒答这一问也要进历史（B-12 的另一半）。否则"问一句 → 被拒 → 说'那它呢'"
         # 的第三步看不到被拒的那一问，指代永远还原不出来。
-        _persist_refused_turn(user, question, conversation_id, exc)
+        # 降级分支已在 _run_pipeline 里保存过这一轮（含新会话 id）；再调用
+        # _persist_refused_turn 会在续聊时重复写 4 条消息。只让拒答/失败补写。
+        if exc.code != DEGRADED_MODE:
+            _persist_refused_turn(user, question, conversation_id, exc)
         raise
 
 

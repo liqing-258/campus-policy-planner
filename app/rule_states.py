@@ -35,7 +35,8 @@ import json
 from flask import current_app
 
 from app.contract import new_ulid
-from app.models import DocumentRuleState, PolicyRule, db
+from app.models import Document, DocumentRuleState, PolicyRule, db
+from app.policy_coverage import coverage_for
 from app.schemas import RuleApplicabilityRequest, validate
 from shared.enums import (
     APPLICABILITY_APPLICABLE,
@@ -131,6 +132,12 @@ def summaries_for(document_ids: list[str]) -> dict[str, dict]:
             )
         ).scalars().all()
     }
+    names = {
+        row[0]: row[1]
+        for row in db.session.execute(
+            db.select(Document.id, Document.file_name).where(Document.id.in_(document_ids))
+        ).all()
+    }
 
     # 申请奖项下拉的来源：已复核的**资格条件**上标注的 target_group。
     # 一并放进 summary，前端才不用为了这一个列表再逐份文件请求一次。
@@ -190,6 +197,7 @@ def summaries_for(document_ids: list[str]) -> dict[str, dict]:
             "conflict": bool(
                 applicability == APPLICABILITY_NOT_APPLICABLE and approved_conditions > 0
             ),
+            "coverage": coverage_for(names.get(doc_id, ""), approved_conditions),
         }
     return out
 

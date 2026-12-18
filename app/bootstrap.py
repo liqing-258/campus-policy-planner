@@ -24,6 +24,12 @@ DEMO_USERS = (
     ("admin", "admin123", "演示管理员", "admin"),
 )
 
+# R24-B：18 份示例语料是项目初期为演示由 AI 撰写，并非真实院校政策。
+# 文件名里的「年版」只能作为目录线索，不能证明发布日期、生效或替代关系。
+DEMO_POLICY_NOTE = (
+    "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。"
+)
+
 # 示例文件名里的元数据：`01-本科生奖学金评审办法（2026年版）.pdf`
 _VERSION_RE = re.compile(r"（(\d{4})年版）")
 _PREFIX_RE = re.compile(r"^\d+[-_\s]*")
@@ -125,8 +131,12 @@ def ensure_documents() -> int:
             file_type=file_type,
             file_size=len(content),
             file_hash=hashlib.sha256(content).hexdigest(),
-            academic_year=f"{year}-{year + 1}" if year else None,
-            effective_status="active",
+            # 不伪造官方学年/发布日期/效力。年版只来自文件名，写入版本标签
+            # 时明确注明，与正文自述分开。
+            academic_year=None,
+            version_label=f"{year}年版（仅文件名标注）" if year else None,
+            effective_status="unknown",
+            scope_note=DEMO_POLICY_NOTE,
             parse_status="uploaded",
             uploader_id=admin.id,
         )

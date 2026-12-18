@@ -47,8 +47,9 @@ def test_missing_field_yields_unknown_missing_info(client, student_headers, poli
 
     assert poverty["status"] == "unknown"
     assert poverty["unknown_reason"] == "missing_info"
-    # 理由必须能让用户采取行动：说清缺哪个字段
-    assert "poverty_certified" in poverty["rationale"]
+    # 理由必须让学生采取行动：说清缺哪项，但不把内部字段名暴露到界面
+    assert "家庭经济困难认定" in poverty["rationale"]
+    assert "poverty_certified" not in poverty["rationale"]
 
 
 # ============================================================ T-14 主观条款
@@ -269,4 +270,3 @@ def test_unknown_target_group_says_what_is_available(client, student_headers,
     assert body["code"] == 2008
     assert body["data"]["target_group"] == "国家奖学金"
     assert set(body["data"]["available_groups"]) == {"励志奖学金", "优秀学生奖学金"}
-

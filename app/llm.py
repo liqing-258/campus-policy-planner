@@ -228,8 +228,19 @@ def chat_json(system: str, user: str, *, temperature: float | None = None,
 
     for attempt in range(1, retries + 2):
         # _retry=0 → chat 内不再重试；timeout/upstream 仍按自身语义抛出
-        result = chat(messages, temperature=temperature, max_tokens=max_tokens,
-                      json_mode=True, _retry=0)
+        try:
+            result = chat(messages, temperature=temperature, max_tokens=max_tokens,
+                          json_mode=True, _retry=0)
+        except LlmTimeout:
+            raise
+        except (LlmUpstreamError, LlmOutputInvalid) as exc:
+            # R24-C：JSON 调用曾把 _retry=0 传给 chat()，结果 LLM_MAX_RETRY 只重试
+            # “JSON 语法错误”，上游 5xx/断连完全没按配置重试。总尝试次数仍受
+            # LLM_MAX_RETRY 限制；不可重试的预算/鉴权错误直接抛。
+            last_error = exc
+            if not getattr(exc, "retriable", True) or attempt > retries:
+                raise
+            continue
         result.attempts = attempt
         text = strip_fence(result.content)
         try:

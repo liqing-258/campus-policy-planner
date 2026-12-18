@@ -277,8 +277,8 @@ class Settings:
 
     @property
     def embedding_mode(self) -> str:
-        if self.embedding_api_key and self.embedding_model:
-            return "vector"
+        # R24-C：目前没有读取 document_chunks.embedding 或向量打分的实现。
+        # 即使填了 EMBEDDING_*，也不能对外宣称进入了向量模式。等真接入后再改。
         return "bm25_only" if self.llm_configured else "disabled"
 
     @property

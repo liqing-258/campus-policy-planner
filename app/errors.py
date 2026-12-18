@@ -70,6 +70,10 @@ class UserDuplicated(ApiError):
     code = codes.USER_DUPLICATED
 
 
+class UserNotFound(ApiError):
+    code = codes.USER_NOT_FOUND
+
+
 class InvalidPagination(ApiError):
     code = codes.INVALID_PAGINATION
 

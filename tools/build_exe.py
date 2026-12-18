@@ -219,16 +219,27 @@ def prepare_delivery(exe: Path, copy_data: bool) -> None:
         dst_dir = DIST / "data"
         dst_dir.mkdir(parents=True, exist_ok=True)
         if src_db.is_file():
-            # 先 checkpoint 再复制：WAL 模式下最近的事务可能还在 app.db-wal 里，
-            # 只 copy 主文件会安静地少掉最后几次写入（实测 chunks 少过 0 条只是运气好）。
+            # R24-G：不能只 copy 主文件——WAL 里可能有最近事务，且 dist 里上一版的
+            # app.db-wal/app.db-shm 会与覆盖后的主文件错配，实测导致
+            # "malformed database schema (student_profiles) - invalid rootpage"。
+            # 先移除目标侧旧 WAL/SHM，再用 sqlite backup API 写出一致快照（无附属文件）。
+            import sqlite3
+            dst_db = dst_dir / "app.db"
+            for suffix in ("-wal", "-shm"):
+                sidecar = dst_dir / f"app.db{suffix}"
+                if sidecar.exists():
+                    sidecar.unlink()
+            dst_db.unlink(missing_ok=True)
             try:
-                import sqlite3
-                con = sqlite3.connect(src_db)
-                con.execute("pragma wal_checkpoint(truncate)")
-                con.close()
+                src_con = sqlite3.connect(src_db)
+                dst_con = sqlite3.connect(dst_db)
+                src_con.backup(dst_con)
+                dst_con.close()
+                src_con.close()
             except Exception as exc:  # 库被占用时不该让构建失败
-                print(f"[交付] ⚠ WAL checkpoint 失败（{exc}），复制结果可能落后几次写入")
-            shutil.copyfile(src_db, dst_dir / "app.db")
+                print(f"[交付] ⚠ sqlite backup 失败（{exc}），复制结果可能不完整")
+                # 退路仍用 copyfile；目标旧 WAL/SHM 已在前面清除，避免错配。
+                shutil.copyfile(src_db, dst_db)
             stale = sorted(p.name for p in (ROOT / "data").iterdir()
                            if p.is_file() and p.name.startswith("app.db.bak"))
             print(f"[交付] 已复制演示库 {src_db.stat().st_size / 1024:.0f} KB", flush=True)

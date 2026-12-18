@@ -396,6 +396,7 @@ def get_index() -> Bm25Index:
 def rebuild_index() -> dict:
     """从当前会话重建索引（需在应用上下文内调用）。返回统计信息。"""
     from app.models import Document, DocumentChunk, db
+    from shared.enums import PARSE_INDEXED
 
     rows = db.session.execute(
         db.select(
@@ -404,7 +405,7 @@ def rebuild_index() -> dict:
             DocumentChunk.chunk_index,
         )
         .join(Document, Document.id == DocumentChunk.document_id)
-        .where(Document.deleted_at.is_(None))
+        .where(Document.deleted_at.is_(None), Document.parse_status == PARSE_INDEXED)
         .order_by(DocumentChunk.document_id, DocumentChunk.chunk_index)
     ).all()
 

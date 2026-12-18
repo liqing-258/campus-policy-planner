@@ -45,6 +45,8 @@ def main() -> int:
     parser.add_argument("base", nargs="?", default="http://127.0.0.1:5000")
     parser.add_argument("--out", default=".workbuddy/shots/matchform")
     parser.add_argument("--port", type=int, default=9337)
+    parser.add_argument("--database", default=None,
+                        help="与页面服务使用同一数据库的 path（隔离环境显式指定；默认 data/app.db）")
     args = parser.parse_args()
 
     base = args.base.rstrip("/")
@@ -220,7 +222,7 @@ def main() -> int:
     # 原样回传"这个形态；`演示视频脚本` 里写的按钮名也正是这一段的地面真值。
     import sqlite3
 
-    db_path = ROOT / "data" / "app.db"
+    db_path = Path(args.database) if args.database else ROOT / "data" / "app.db"
     plans_before: set[str] = set()
     if db_path.exists():
         with sqlite3.connect(str(db_path)) as con:

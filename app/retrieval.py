@@ -22,18 +22,21 @@ from dataclasses import dataclass, field, replace
 from app import anchors, injection, versions
 from app.indexing import SearchHit, ensure_index_loaded, get_index, tokenize
 from app.runtime import current_settings
-from shared.enums import EMBEDDING_BM25_ONLY, EMBEDDING_VECTOR, EFFECTIVE_SUPERSEDED
+from shared.enums import (
+    EFFECTIVE_EXPIRED,
+    EFFECTIVE_SUPERSEDED,
+    EMBEDDING_BM25_ONLY,
+)
 
 # RRF 的平滑常数。k=60 是原论文与设计 §7.2 共同采用的值——
 # 它把"第 1 名"与"第 2 名"的差距压到很小，使得单路里的绝对名次
 # 不会因为另一路完全没召回而获得压倒性优势。
 RRF_K = 60
 
-# 「已被替代」版本的片段降权系数（设计说明书 §5 过滤规则第 1 条：降权 50%）。
-# 只作用于排序分 `score`，不动覆盖率 `coverage`——后者是相关性闸门，
-# 版本新旧不改变"这段文字与问题有多相关"。降 coverage 会把证据推进拒答分支，
-# 等于用"答不出"掩盖"答错版本"。
+# 「已被替代」版本的片段降权系数。只作用于排序分 `score`，不动覆盖率。
+# R24-C：权重必须在截断之前参与排序；过时版本稳定后移，历史点名仍可回查。
 SUPERSEDED_WEIGHT = 0.5
+DEPRECATED_STATUSES = frozenset((EFFECTIVE_SUPERSEDED, EFFECTIVE_EXPIRED))
 
 
 @dataclass
@@ -155,10 +158,12 @@ class RetrievalOutcome:
 
 
 def retrieval_mode() -> str:
-    """如实返回检索模式。未配置 embedding 时就是 bm25_only，不粉饰成 hybrid。"""
-    settings = current_settings()
-    if settings.embedding_api_key and settings.embedding_model:
-        return EMBEDDING_VECTOR
+    """如实返回检索模式（R24-C）。
+
+    当前端口没有读取/打分 `document_chunks.embedding` 的实现；即使填了
+    EMBEDDING_* 变量，实际路径仍然只是 BM25。不能把配置未接通说成向量检索。
+    将来真正接入向量实现时，再在这个函数按实际能力返回。
+    """
     return EMBEDDING_BM25_ONLY
 
 
@@ -393,7 +398,12 @@ def _fill_by_anchor(outcome: RetrievalOutcome, index, anchor, limit: int,
     """
     scored: list[tuple[int, Candidate]] = []
     doc_order = {doc_id: pos for pos, doc_id in enumerate(anchor.document_ids)}
+    # R24-C：锚定也是 Candidate 的生产者，版本状态必须在这里一并带上，
+    # 否则用户点名旧版时模型和引用卡片都看不到“已过时/未核实”。
+    status_map = versions.status_map(list(anchor.document_ids))
     for document_id in anchor.document_ids:
+        meta = status_map.get(document_id) or {}
+        effective = meta.get("effective_status")
         for chunk in index.chunks_of(document_id):
             hit = _score_combined(index, a_terms, e_terms, chunk.chunk_id, o_terms)
             found = injection.scan(chunk.content)
@@ -406,6 +416,8 @@ def _fill_by_anchor(outcome: RetrievalOutcome, index, anchor, limit: int,
                 # 残余问法一个词项都没有（用户就写了"《X》"）：无可计算的分与覆盖率。
                 # 给 0 而不是"看起来还行"的默认值——数字要能被追问。
                 coverage, score, matched, raw = 0.0, 0.0, (), None
+            if effective in DEPRECATED_STATUSES:
+                score = score * SUPERSEDED_WEIGHT
             candidate = Candidate(
                 index=0,
                 chunk_id=chunk.chunk_id,
@@ -421,6 +433,8 @@ def _fill_by_anchor(outcome: RetrievalOutcome, index, anchor, limit: int,
                 raw_coverage=raw,
                 via_anchor=True,
                 chunk_index=chunk.chunk_index,
+                effective_status=effective,
+                replaced_by=meta.get("replaced_by"),
             )
             if found:
                 outcome.injection_suspected.append({
@@ -442,7 +456,14 @@ def _fill_by_anchor(outcome: RetrievalOutcome, index, anchor, limit: int,
         # 而"两版差别在哪"恰恰是用户点名时的真实问题。
         scored.sort(key=lambda item: (item[1].chunk_index, item[0]))
     else:
-        scored.sort(key=lambda item: (item[1].coverage, item[1].score), reverse=True)
+        # 过时版本排在同等相关的新版之后；不能等取完窗口才降权。
+        scored.sort(
+            key=lambda item: (
+                item[1].effective_status in DEPRECATED_STATUSES,
+                -item[1].coverage,
+                -item[1].score,
+            )
+        )
 
     picked = [candidate for _, candidate in scored[:limit]]
     for position, candidate in enumerate(picked, 1):
@@ -628,7 +649,7 @@ def retrieve(query: str, *, top_k: int | None = None,
         meta = status_map.get(hit.document_id) or {}
         effective = meta.get("effective_status")
         score = hit.score
-        if effective == EFFECTIVE_SUPERSEDED:
+        if effective in DEPRECATED_STATUSES:
             score = hit.score * SUPERSEDED_WEIGHT
         candidate = Candidate(
             index=position,
@@ -661,11 +682,29 @@ def retrieve(query: str, *, top_k: int | None = None,
         else:
             rejected.append(candidate)
 
+    # R24-C：先做版本排序，再截 Top-K 与补邻片。旧实现等到窗口定型后才把
+    # score 乘 0.5，不改变任何入选或顺序；现在过时版本在截断前稳定后移。
+    if any(c.effective_status in DEPRECATED_STATUSES for c in passed):
+        passed.sort(key=lambda c: c.effective_status in DEPRECATED_STATUSES)
+
     # 重新编 1..N：模型看到的编号必须连续，否则"编号越界"的判定会失去意义
     top = passed[:limit]
     # 邻片打分与主路径同口径（三个词项视图一起传），避免"补进来的证据换了把尺子"
     extras = _complete_neighbours(standalone, top, passed, index, threshold, outcome,
                                   a_terms=a_terms, e_terms=e_terms, o_terms=o_terms)
+    if extras:
+        # `_complete_neighbours()` 不查版本状态；在进入证据前补上，且不追加
+        # 过时版本的邻片（用户要看历史版可显式点名）。
+        extra_status = versions.status_map(sorted({c.document_id for c in extras}))
+        kept_extras: list[Candidate] = []
+        for cand in extras:
+            meta = extra_status.get(cand.document_id) or {}
+            cand.effective_status = meta.get("effective_status")
+            cand.replaced_by = meta.get("replaced_by")
+            if cand.effective_status in DEPRECATED_STATUSES:
+                continue
+            kept_extras.append(cand)
+        extras = kept_extras
     for new_index, candidate in enumerate(top + extras, 1):
         candidate.index = new_index
     outcome.candidates = top + extras

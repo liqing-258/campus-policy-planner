@@ -21,7 +21,13 @@ from app.contract import new_ulid, ok
 from app.errors import Forbidden, InvalidParam, Unauthenticated, UserDuplicated
 from app.models import User, db
 from app.runtime import current_settings
-from app.schemas import LoginRequest, RegisterRequest, validate
+from app.schemas import (
+    AccountUpdateRequest,
+    ChangePasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    validate,
+)
 from shared.enums import ROLE_ADMIN, ROLE_STUDENT, ROLES
 
 PASSWORD_METHOD = "pbkdf2:sha256:600000"  # 长度 ~102 字符，适配 VARCHAR(128)
@@ -181,6 +187,32 @@ def login():
 @login_required
 def me():
     return ok(current_user().to_public())
+
+
+@bp.patch("/auth/me")
+@login_required
+def update_me():
+    """个人资料：只允许修改显示名，不改账号/角色。"""
+    data = validate(AccountUpdateRequest, request.get_json(silent=True) or {})
+    user = current_user()
+    user.display_name = data.display_name
+    db.session.commit()
+    return ok(user.to_public())
+
+
+@bp.post("/auth/change-password")
+@login_required
+def change_password():
+    """校验旧密码后改密；不把密码写入响应或日志。"""
+    data = validate(ChangePasswordRequest, request.get_json(silent=True) or {})
+    user = current_user()
+    if not verify_password(data.current_password, user.password_hash):
+        raise InvalidParam("当前密码不正确")
+    if data.new_password == data.current_password:
+        raise InvalidParam("新密码不能与当前密码相同")
+    user.password_hash = hash_password(data.new_password)
+    db.session.commit()
+    return ok({"changed": True})
 
 
 # ---------- 数字验证码 / 自助注册 ----------

@@ -25,7 +25,7 @@ from flask import Blueprint, current_app, request
 from sqlalchemy import func
 
 from app.auth import admin_required, current_user, login_required
-from app.chunking import chunk_blocks
+from app.chunking import chunk_blocks, estimate_tokens
 from app.contract import new_ulid, ok, page_args, paginated
 from app.errors import (
     DocumentDuplicated,
@@ -38,6 +38,7 @@ from app.errors import (
 from app.indexing import rebuild_index
 from app.models import AuditLog, Document, DocumentChunk, PolicyRule, db
 from app.parsing import parse_document
+from app.policy_text import normalize_search_text
 from app.runtime import current_settings
 from app.schemas import effective_status, optional_date, optional_text
 from app import versions
@@ -93,6 +94,10 @@ def _serialize(doc: Document, summary: dict | None = None) -> dict:
         "effective_status": doc.effective_status,
         "supersedes_id": doc.supersedes_id,
         "scope_note": doc.scope_note,
+        "content_review_status": doc.content_review_status or "pending",
+        "content_review_note": doc.content_review_note,
+        "content_reviewed_by": doc.content_reviewed_by,
+        "content_reviewed_at": _iso(doc.content_reviewed_at),
         "parse_status": doc.parse_status,
         "chunk_count": doc.chunk_count,
         "created_at": _iso(doc.created_at),
@@ -194,6 +199,9 @@ def _parse_and_index(doc: Document, settings) -> None:
         doc.parse_error = outcome.error
         doc.chunk_count = 0
         db.session.commit()
+        # R24-C：解析失败后旧 chunks 不能再参与检索。行仍保留（可能被历史规则
+        # 引用，硬删会破坏外键），但索引只收 indexed 文档，等于立即撤下。
+        rebuild_index()
         return
 
     if outcome.status == PARSE_EMPTY:
@@ -201,6 +209,7 @@ def _parse_and_index(doc: Document, settings) -> None:
         doc.parse_error = outcome.hint or outcome.error
         doc.chunk_count = 0
         db.session.commit()
+        rebuild_index()
         return
 
     _set_status(doc, PARSE_PARSED)
@@ -215,16 +224,21 @@ def _parse_and_index(doc: Document, settings) -> None:
         db.delete(DocumentChunk).where(DocumentChunk.document_id == doc.id)
     )
     for item in chunks:
+        # R24-B：只清页脚/合并被版式换行拆开的数字，不改政策字词。
+        content = normalize_search_text(item.content)
+        if not content:
+            continue
+        token_count = estimate_tokens(content)
         db.session.add(DocumentChunk(
             id=new_ulid(),
             document_id=doc.id,
             chunk_index=item.chunk_index,
-            content=item.content,
+            content=content,
             char_start=item.char_start,
             char_end=item.char_end,
             page_number=item.page_number,
             section_title=item.section_title,
-            token_count=item.token_count,
+            token_count=token_count,
         ))
     doc.chunk_count = len(chunks)
     doc.parse_status = PARSE_CHUNKED
@@ -410,10 +424,12 @@ def update_document(document_id: str):
     if not isinstance(data, dict):
         raise InvalidParam("请求体必须是 JSON 对象")
 
+    title_changed = False
     if "title" in data:
         title = optional_text(data.get("title"), "title")
         if not title:
             raise InvalidParam("title 不能为空")
+        title_changed = title != doc.title
         doc.title = title
     for field in ("department", "academic_year", "version_label", "scope_note"):
         if field in data:
@@ -429,6 +445,10 @@ def update_document(document_id: str):
     # 审计日志要的是可追溯，不是副本。
     _audit("document.update", "document", doc.id, json.dumps({"fields": sorted(data)}))
     db.session.commit()
+    # R24-C：标题是内存索引与书名号锚定的展示/匹配依据。只改数据库不重建，
+    # 问答会继续返回旧标题且新标题锚定不到，直到进程重启。
+    if title_changed:
+        rebuild_index()
     from app.rule_states import summary_of
     return ok(_serialize(doc, summary_of(doc.id)))
 
@@ -462,7 +482,7 @@ def document_versions(document_id: str):
     if len(active) == 1:
         hint = f"当前标注「现行有效」的是《{active[0].title}》。"
     elif not active:
-        hint = "没有任何一版被标注「现行有效」，请以最新版原文为准并咨询发布部门。"
+        hint = "没有任何一版被标注「现行有效」，仅凭文件名年份不能认定适用版本，请向文件解释部门确认。"
     else:
         hint = "多份文件都被标注「现行有效」，标注本身存在冲突，请人工核对。"
     return ok({

@@ -63,6 +63,63 @@ class RegisterRequest(StrictModel):
         return value
 
 
+# ---------- R24-E：个人资料与管理员管理（Q4 新增范围） ----------
+class AccountUpdateRequest(StrictModel):
+    display_name: str = Field(min_length=2, max_length=64)
+
+    @field_validator("display_name")
+    @classmethod
+    def _account_name_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("姓名不能为空")
+        return value
+
+
+class ChangePasswordRequest(StrictModel):
+    current_password: str = Field(min_length=1, max_length=72)
+    new_password: str = Field(min_length=6, max_length=72)
+
+
+class AdminUserCreateRequest(StrictModel):
+    username: str = Field(min_length=4, max_length=64, pattern=r"^[0-9A-Za-z_.-]+$")
+    display_name: str = Field(min_length=2, max_length=64)
+    role: str
+    password: str = Field(min_length=6, max_length=72)
+
+    @field_validator("role")
+    @classmethod
+    def _role(cls, value: str):
+        from shared.enums import ROLES
+        return _check_in(value, ROLES, "角色")
+
+
+class AdminUserUpdateRequest(StrictModel):
+    display_name: str | None = Field(default=None, min_length=2, max_length=64)
+    role: str | None = None
+    new_password: str | None = Field(default=None, min_length=6, max_length=72)
+
+    @field_validator("role")
+    @classmethod
+    def _role(cls, value: str | None):
+        if value is None:
+            return value
+        from shared.enums import ROLES
+        return _check_in(value, ROLES, "角色")
+
+
+class DocumentContentReviewRequest(StrictModel):
+    status: str
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("status")
+    @classmethod
+    def _review_status(cls, value: str):
+        allowed = ("pending", "needs_changes", "reviewed")
+        if value not in allowed:
+            raise ValueError("内容核对状态只能是 pending / needs_changes / reviewed")
+        return value
+
+
 def validate(schema: type[StrictModel], payload: dict) -> BaseModel:
     """统一把 pydantic 的 ValidationError 翻译成 1001，并给出可读字段名。"""
     try:

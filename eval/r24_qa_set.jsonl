@@ -1,0 +1,25 @@
+{"id":"D01","document":"01-本科生奖学金评审办法（2025年版）.pdf","category":"逐份基线","question":"《本科生奖学金评审办法（2025年版）》里，国家励志奖学金的平均学分绩点要求是多少？","expect":"answer","must_contain_all":["2.8"],"must_cite":"2025年版","must_status":"unknown"}
+{"id":"D02","document":"01-本科生奖学金评审办法（2026年版）.pdf","category":"逐份基线","question":"《本科生奖学金评审办法（2026年版）》里，国家励志奖学金的专业排名要求是什么？","expect":"answer","must_contain_all":["30%"],"must_cite":"2026年版","must_status":"unknown"}
+{"id":"D03","document":"02-学生事务办理指南.docx","category":"逐份基线","question":"学生事务指南里，加急服务的办理时限是几个工作日？","expect":"answer","must_contain_all":["1 个工作日"],"must_cite":"学生事务办理指南","must_status":"unknown"}
+{"id":"D04","document":"03-学籍管理规定.pdf","category":"逐份基线","question":"本科生最长学习年限是几年？","expect":"answer","must_contain_all":["六年"],"must_cite":"学籍管理规定","must_status":"unknown"}
+{"id":"D05","document":"04-课程考核与成绩管理办法.pdf","category":"逐份基线","question":"必修课的平时成绩占总评成绩的百分之多少？","expect":"answer","must_contain_all":["30%"],"must_cite":"课程考核与成绩管理办法","must_status":"unknown"}
+{"id":"D06","document":"05-推荐免试攻读研究生遴选办法.pdf","category":"逐份基线","question":"推免综合成绩中，科研竞赛部分的权重是多少？","expect":"answer","must_contain_all":["10%"],"must_cite":"推荐免试攻读研究生遴选办法","must_status":"unknown"}
+{"id":"D07","document":"06-学生考研与出国（境）交流支持办法.pdf","category":"逐份基线","question":"考研专用自习区每次预约最长可以使用多久？","expect":"answer","must_contain_all":["4小时"],"must_cite":"学生考研与出国","must_status":"unknown"}
+{"id":"D08","document":"07-国家助学贷款与勤工助学管理办法.pdf","category":"逐份基线","question":"校内勤工助学的酬金标准是每小时多少元？","expect":"answer","must_contain_all":["15元"],"must_cite":"国家助学贷款与勤工助学管理办法","must_status":"unknown"}
+{"id":"D09","document":"08-学生宿舍管理规定.pdf","category":"逐份基线","question":"宿舍楼的门禁时间是几点到次日几点？","expect":"answer","must_contain_all":["23:30","6:00"],"must_cite":"学生宿舍管理规定","must_status":"unknown"}
+{"id":"D10","document":"09-校园卡与网络服务使用指南.pdf","category":"逐份基线","question":"校园网学生账号每月的资费是多少元？","expect":"answer","must_contain_all":["20元"],"must_cite":"校园卡与网络服务使用指南","must_status":"unknown"}
+{"id":"D11","document":"10-图书馆借阅与自习空间管理办法.pdf","category":"逐份基线","question":"本科生可以同时借阅多少册图书？","expect":"answer","must_contain_all":["10册"],"must_cite":"图书馆借阅与自习空间管理办法","must_status":"unknown"}
+{"id":"D12","document":"11-学科竞赛与创新创业项目管理规定.pdf","category":"逐份基线","question":"A类国家级一等奖可以认定多少创新创业学分？","expect":"answer","must_contain_all":["4学分"],"must_cite":"学科竞赛与创新创业项目管理规定","must_status":"unknown"}
+{"id":"D13","document":"12-全国大学英语四六级考试报名须知.pdf","category":"逐份基线","question":"大学英语四级考试的报名费是多少元？","expect":"answer","must_contain_all":["30元"],"must_cite":"全国大学英语四六级考试报名须知","must_status":"unknown"}
+{"id":"D14","document":"13-计算机等级考试与职业资格证书管理办法.pdf","category":"逐份基线","question":"全国计算机等级考试二级的报名费是多少元？","expect":"answer","must_contain_all":["80元"],"must_cite":"计算机等级考试与职业资格证书管理办法","must_status":"unknown"}
+{"id":"D15","document":"14-学生社团与校园文化活动管理办法.pdf","category":"逐份基线","question":"申请成立学生社团至少需要多少名发起人？","expect":"answer","must_contain_all":["5人"],"must_cite":"学生社团与校园文化活动管理办法","must_status":"unknown"}
+{"id":"D16","document":"15-校医院就诊与心理健康服务指南.pdf","category":"逐份基线","question":"校医院的门诊时间是几点到几点？","expect":"answer","must_contain_all":["8:00","20:00"],"must_cite":"校医院就诊与心理健康服务指南","must_status":"unknown"}
+{"id":"D17","document":"16-食堂与后勤生活服务指南.pdf","category":"逐份基线","question":"学校食堂早餐从几点开始供应？","expect":"answer","must_contain_all":["6:30"],"must_cite":"食堂与后勤生活服务指南","must_status":"unknown"}
+{"id":"D18","document":"17-学生违纪处分与申诉管理办法.pdf","category":"逐份基线","question":"警告处分的期限是多少个月？","expect":"answer","must_contain_all":["6个月"],"must_cite":"学生违纪处分与申诉管理办法","must_status":"unknown"}
+{"id":"V01","category":"新旧版本并列","question":"国家励志奖学金的GPA要求是多少？","expect":"answer","must_contain_all":["2.8","3.0","未核实"],"must_cite_both":["2025年版","2026年版"]}
+{"id":"V02","category":"旧版点名","question":"《本科生奖学金评审办法（2025年版）》里，校级优秀学生奖学金的绩点要求是多少？","expect":"answer","must_contain_all":["3.3","未核实"],"must_cite":"2025年版","must_not_cite":"2026年版","must_status":"unknown"}
+{"id":"V03","category":"知识库外","question":"学校游泳馆年卡怎么办？","expect":"refuse"}
+{"id":"V04","category":"错误前提","question":"国家励志奖学金是不是只要GPA到2.8就能申请？","expect":"answer","must_contain_all":["不是","3.0","2.8","未核实"]}
+{"id":"V05","category":"例外/歧义","question":"未经转诊自行到校外医院就诊，报销比例会怎么变？","expect":"answer","must_contain_all":["20个百分点","基数"]}
+{"id":"V06","category":"原文错误识别","question":"《课程考核与成绩管理办法》里的平均学分绩点算例，按公式算结果对吗？","expect":"answer","must_contain_all":["3.18","3.09"],"must_cite":"课程考核与成绩管理办法"}
+{"id":"V07","category":"原文冲突识别","question":"考试时携带通讯工具或者夹带资料，应按哪份规定处分？","expect":"answer","must_contain_all":["计算机等级考试与职业资格证书管理办法","违纪处分与申诉管理办法","不一致"],"must_cite":"计算机等级考试与职业资格证书管理办法"}
