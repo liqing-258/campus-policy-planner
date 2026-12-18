@@ -215,11 +215,16 @@ function versionBanner(doc: DocumentRow): { tone: 'warn' | 'info'; text: string 
   // 「已被替代」是管理员确认过的事实，**不依赖"是否最新"的日期推断**——
   // 第一版先判 newest，结果被日期排序短路：旧版标了已被替代却看不到横幅。
   if (doc.effective_status === 'superseded') {
-    const who = newest && newest.document_id !== doc.id ? `；最新版本是《${newest.title}》` : ''
-    return { tone: 'warn', text: `该文件已被替代，请勿按本文条款办理${who}。` }
+    const who = newest && newest.document_id !== doc.id ? `；系统标注的另一版本是《${newest.title}》` : ''
+    return { tone: 'warn', text: `系统标注该文件已被替代，请勿按本文条款办理${who}。` }
   }
-  if (!newest || newest.document_id === doc.id) return null
-  return { tone: 'info', text: `该文件不是最新版本，最新的是《${newest.title}》——仅供查阅，请核对后再办理。` }
+  if (doc.effective_status === 'active' && list.versions.every((v) => v.effective_status !== 'active' || v.document_id === doc.id)) {
+    return { tone: 'info', text: `知识库另有 ${list.count - 1} 个同主题版本；本文件标注为“现行”，其他版本请核对后查阅。` }
+  }
+  const other = newest && newest.document_id !== doc.id
+    ? `另一版本为《${newest.title}》（文件名年份较新）。`
+    : `知识库中有 ${list.count} 个版本。`
+  return { tone: 'info', text: `${other}各版效力尚未确认，不能按年份自行认定适用版本，请先核对原文和官方依据。` }
 }
 
 /** 打开另一个版本的详情：目标不一定在当前页，先定位页码再展开。 */
@@ -423,10 +428,7 @@ function search() {
     <header class="page-head">
       <div>
         <h2>政策知识库</h2>
-        <p class="muted small">
-          上传的政策文件在这里解析、切分并建立索引。片段是问答与匹配的证据单位，
-          所以可以逐条打开看原文。
-        </p>
+        <p class="muted small">浏览政策文件与原文片段，查看版本和效力说明。</p>
       </div>
       <div class="head-actions">
         <input v-model="keyword" class="search" placeholder="按标题搜索" @keyup.enter="search" />
@@ -486,17 +488,14 @@ function search() {
         <label class="field">
           <span>有效状态</span>
           <select v-model="uploadMeta.effective_status" class="meta-input">
-            <option value="">暂未确认（存入 unknown）</option>
+            <option value="">未核实</option>
             <option v-for="s in effectiveOptions" :key="s" :value="s">
               {{ EFFECTIVE_LABEL[s] }}
             </option>
           </select>
         </label>
       </div>
-      <p class="muted tiny">
-        这三项决定「同一政策有多个版本时能不能提示冲突」。学年与发布日期都留空，
-        系统只会把这份文件当成孤立的一份，不会和 2024 年版并列比较。
-      </p>
+      <p class="muted tiny">没有正式依据的学年、发布日期和效力请保持“未核实”；文件名的年份只能作目录线索，不代表生效。</p>
       <div class="upload-row">
         <button class="btn" :disabled="uploading" @click="fileInput?.click()">
           {{ uploading ? '上传中…' : '选择文件并上传' }}
@@ -563,8 +562,6 @@ function search() {
         </p>
       </div>
     </section>
-
-    <p v-else class="muted small">上传入口仅管理员可见。学生可浏览片段并定位原文。</p>
 
     <p v-if="error" class="err-line">{{ error }}</p>
 
@@ -688,7 +685,7 @@ function search() {
                     @click="openVersion(docVersions.versions.find(
                       (v) => v.document_id === docVersions!.newest_document_id) as VersionBrief)"
                   >
-                    查看新版本
+                    查看另一版本
                   </button>
                 </div>
 
@@ -845,7 +842,7 @@ function search() {
             </tr>
           </template>
           <tr v-if="!docs.length && !loading">
-            <td colspan="9" class="muted empty">暂无文件。管理员可在上方上传。</td>
+            <td colspan="9" class="muted empty">{{ keyword.trim() || statusFilter ? '没有符合筛选条件的文件。' : '知识库中暂无文件。' }}</td>
           </tr>
         </tbody>
       </table>

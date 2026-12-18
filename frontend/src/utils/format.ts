@@ -62,29 +62,29 @@ export const REVIEW_LABEL: Record<string, string> = {
  */
 export const RULE_STATE: Record<string, { label: string; tone: string; hint: string }> = {
   ready: {
-    label: '已具备匹配条件',
+    label: '可开始比对',
     tone: 'met',
-    hint: '可以直接填写画像做资格匹配',
+    hint: '填写画像后，会逐条核对已复核的政策条件',
   },
   pending_review: {
-    label: '待审核',
+    label: '条件待确认',
     tone: 'unknown',
-    hint: '规则已抽取，但还没有已复核的资格条件，暂不能匹配',
+    hint: '这份政策的条件还没有确认完，暂时不能匹配',
   },
   pending_extract: {
-    label: '待提取',
+    label: '尚未准备',
     tone: 'plain',
-    hint: '尚未从这份政策里抽取条件，暂不能匹配',
+    hint: '这份政策还没有整理成可匹配的条件',
   },
   extract_failed: {
-    label: '提取失败',
+    label: '条件整理未完成',
     tone: 'not_met',
-    hint: '上次抽取失败，需要管理员重试',
+    hint: '这份政策的条件上次没有整理成功，请管理员重试',
   },
   no_conditions: {
-    label: '未发现资格条件',
+    label: '未发现可判定条件',
     tone: 'unknown',
-    hint: '已尝试抽取但没抽到可判定的条件——可能不涉及申请资格，需管理员确认',
+    hint: '已尝试整理，但未得到可判定的条件，需管理员确认',
   },
   not_applicable: {
     label: '不适用于资格匹配',
@@ -224,10 +224,10 @@ export const CORRECTION_TARGET_LABEL: Record<string, string> = {
 
 /** 有效状态 → 中文 + 色调。版本冲突面板要用它标出"哪份现行有效"。 */
 export const EFFECTIVE_LABEL: Record<string, string> = {
-  active: '现行有效',
-  superseded: '已被替代',
-  expired: '已失效',
-  unknown: '暂未确认',
+  active: '标注为现行',
+  superseded: '标注为被替代',
+  expired: '标注已失效',
+  unknown: '效力未核实',
 }
 
 /** 收藏对象类型 → 中文。与后端 FAVORITE_TARGETS 一一对应。 */
@@ -237,4 +237,3 @@ export const FAVORITE_TARGET_LABEL: Record<string, string> = {
   qa: '重要问答',
   plan: '常用办理事项',
 }
-

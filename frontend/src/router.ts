@@ -13,6 +13,8 @@ import CalendarView from './views/CalendarView.vue'
 import FavoritesView from './views/FavoritesView.vue'
 import RulesView from './views/RulesView.vue'
 import AdminView from './views/AdminView.vue'
+import AdminManageView from './views/AdminManageView.vue'
+import AccountView from './views/AccountView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -51,9 +53,11 @@ const router = createRouter({
     { path: '/calendar', name: 'calendar', component: CalendarView, meta: { title: '校园日历' } },
     // 常用政策收藏（R17）：一张 user+target 关联表，四类目标实时 JOIN 展示
     { path: '/favorites', name: 'favorites', component: FavoritesView, meta: { title: '我的收藏' } },
+    { path: '/account', name: 'account', component: AccountView, meta: { title: '个人资料与设置' } },
     // 数据中心是 R9 新增的管理员专属页：后端两条接口都挂了 @admin_required
     { path: '/admin', name: 'admin', component: AdminView, meta: { adminOnly: true, title: '数据中心' } },
     { path: '/rules', name: 'rules', component: RulesView, meta: { adminOnly: true, title: '规则管理' } },
+    { path: '/admin/manage', name: 'admin-manage', component: AdminManageView, meta: { adminOnly: true, title: '用户与内容管理' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

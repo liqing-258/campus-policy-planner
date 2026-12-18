@@ -497,8 +497,7 @@ function kindLabel(item: CalendarItem): string {
       <div>
         <h2>校园日历</h2>
         <p class="muted small">
-          待办与个人日程在同一张日历上；政策里写着时间但还没生成待办的，单独标成「政策节点」。
-          原文只给了月日、没给年份的，一律进右侧「待确认日期」，不替你补年份。
+          把待办、个人日程和政策时间节点放在一起。原文未给年份的日期会先放在「待确认日期」，由你确认后再进入日历。
         </p>
       </div>
       <div class="tail">
@@ -851,7 +850,7 @@ function kindLabel(item: CalendarItem): string {
             <span class="muted tiny">{{ filteredUndated.length }} 项</span>
           </div>
           <p class="muted tiny">
-            政策原文里的时间节点，缺日期或缺年份。系统不会替你补，确认后才会落到日历上。
+            原文缺日期或缺年份的政策节点会留在这里；补充确认后才会上日历。
           </p>
 
           <div v-for="group in undatedShown" :key="group.key" class="ugroup">
@@ -897,7 +896,7 @@ function kindLabel(item: CalendarItem): string {
       <div class="dialog card" role="dialog" aria-modal="true">
         <h3>{{ dialog.mode === 'create' ? '新建日程' : '编辑日程' }}</h3>
         <p class="muted tiny">
-          个人日程只写在 `calendar_events` 里，不会混进任何一份政策计划。
+          个人日程只属于你，不会混进政策计划或待办任务。
         </p>
 
         <label class="field">

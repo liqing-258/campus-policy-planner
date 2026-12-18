@@ -41,6 +41,7 @@ const props = withDefaults(defineProps<{ autoOpen?: boolean }>(), { autoOpen: fa
 
 const panelOpen = ref(false)
 const health = ref<Health | null>(null)
+const healthError = ref(false)
 
 /**
  * R23：**落地页恒显，"进系统"是第二个动作**。
@@ -69,7 +70,7 @@ onMounted(async () => {
   try {
     health.value = await api.get<Health>('/health')
   } catch {
-    /* 后端没起时不显示规模，也不挡住"开启系统"——登录失败时面板里会报错 */
+    healthError.value = true
   }
   window.addEventListener('keydown', onKeydown)
 })
@@ -141,14 +142,14 @@ function onMaskClick(event: MouseEvent) {
       </p>
 
       <p v-if="health" class="scale">
-        知识库已收录 <b>{{ health.document_count }}</b> 份政策 ·
-        <b>{{ health.chunk_count }}</b> 个可检索片段
+        已收录 <b>{{ health.document_count }}</b> 份示例政策
       </p>
+      <p v-else-if="healthError" class="scale dim">服务暂时未连接，仍可尝试开启系统</p>
       <p v-else class="scale dim">正在读取知识库规模…</p>
     </main>
 
     <footer class="foot dim tiny">
-      课程项目 · 账号与政策文件均为虚构数据，不作为任何实际办事依据
+      演示项目 · 账号与政策文件均为虚构的示例数据，不作为任何实际办事依据
     </footer>
 
     <!-- 登录小窗。遮罩用 v-if 而不是 v-show：关闭时要能打断动画、释放焦点 -->

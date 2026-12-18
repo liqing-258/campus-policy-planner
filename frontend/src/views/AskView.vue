@@ -489,12 +489,6 @@ function renderText(raw: string): string {
 
 const answerHtml = computed(() => renderText(answer.value?.answer ?? ''))
 
-const confidenceLabel: Record<string, string> = {
-  high: '高',
-  medium: '中',
-  low: '低',
-}
-
 // ---------- 建议问题 ----------
 const examples = [
   '申请国家励志奖学金需要满足哪些条件？',
@@ -693,10 +687,6 @@ onBeforeUnmount(() => {
     <header class="chat-head">
       <div class="chat-title">
         <h2>智能问答</h2>
-        <p class="muted small">
-          解答只依据知识库里的政策原文；想核对出处时，展开「引用片段」就能看到
-          对应的原文与页码。证据不足时系统会直接说不知道，而不是编一个看起来合理的说法。
-        </p>
       </div>
       <button
         v-if="qa.messages.length"
@@ -724,14 +714,7 @@ onBeforeUnmount(() => {
           <div v-if="firstVisit" class="hello">
             <span class="hello-mark">知</span>
             <h3>校园政策，问一句就够</h3>
-            <p class="muted small">
-              从奖学金条件到成绩单办理，回答只依据知识库里的政策原文。
-            </p>
-            <ul class="hello-points">
-              <li>解答只依据政策原文，出处收在「引用片段」里，展开可核对</li>
-              <li>同一政策有多个版本时并列提示，不替你挑一个</li>
-              <li>觉得不对，可以标记「没帮助」并选原因</li>
-            </ul>
+            <p class="muted small">回答附政策出处，点开引用即可核对原文。</p>
           </div>
 
           <!-- 这段对话里之前的轮次（本轮那两条不在其中） -->
@@ -805,13 +788,6 @@ onBeforeUnmount(() => {
           <section v-if="answer" class="turn-bot">
             <div class="bot-head">
               <span class="kicker">解答</span>
-              <span class="tag met">把握度 {{ confidenceLabel[answer.confidence] ?? answer.confidence }}</span>
-              <span class="muted tiny">
-                事项：{{ answer.matter.label }} ·
-                用时 {{ (answer.total_ms / 1000).toFixed(1) }} 秒 ·
-                引用 {{ answer.citations.length }} 条
-                <template v-if="answer.history_pairs"> · 含 {{ answer.history_pairs }} 轮上文</template>
-              </span>
             </div>
 
             <div class="answer-text" v-html="answerHtml" />
@@ -839,7 +815,6 @@ onBeforeUnmount(() => {
                     <span class="tag plain">[{{ c.index }}]</span>
                     <strong>{{ c.document_title }}</strong>
                     <span class="muted small">{{ evidenceLabel(c.page_number, c.section_title) }}</span>
-                    <span class="muted tiny mono">覆盖率 {{ (c.coverage * 100).toFixed(0) }}%</span>
                     <span v-if="c.injection" class="tag unknown" title="该片段含指令式文字，已降权">含疑点</span>
                     <span class="cite-toggle">{{ openCitation === c.chunk_id ? '收起' : '展开' }}</span>
                   </button>
@@ -944,7 +919,7 @@ onBeforeUnmount(() => {
           -->
           <details v-if="workflow" class="trace-box">
             <summary>
-              <span class="trace-title">处理过程</span>
+              <span class="trace-title">检索与校验详情（可选）</span>
               <!-- R18 横向步骤条：六个节点一眼看全，状态色区分完成/跳过/失败 -->
               <span class="trace-steps">
                 <span
@@ -1000,7 +975,7 @@ onBeforeUnmount(() => {
                   >
                     <td>
                       {{ doc.title }}
-                      <span v-if="doc.document_id === conflict.newest_document_id" class="tag met">较新</span>
+                      <span v-if="doc.document_id === conflict.newest_document_id" class="tag unknown">文件名年份较新</span>
                     </td>
                     <td class="mono">{{ doc.year ?? '未标注' }}</td>
                     <td class="mono">{{ doc.published_at ?? '未标注' }}</td>
@@ -1041,13 +1016,15 @@ onBeforeUnmount(() => {
           <section v-if="refusal" class="turn-bot warn">
             <div class="bot-head">
               <span class="kicker warn">无法作答：证据不足</span>
-              <span class="tag unknown">4001</span>
             </div>
-            <p class="muted">{{ refusal.reason }}</p>
-            <p class="muted small">
-              检索范围：{{ refusal.retrieval.index_size }} 个片段，命中 {{ refusal.retrieval.total_hits }} 条，
-              覆盖率阈值 {{ (refusal.retrieval.min_coverage * 100).toFixed(0) }}%。
-            </p>
+            <p class="muted">知识库中没有找到足以可靠回答的原文依据。可以补充具体年份、项目名称或换一种问法。</p>
+            <details class="trace-box">
+              <summary><span class="trace-title">查看原因</span></summary>
+              <p class="muted small">{{ refusal.reason }}</p>
+              <p class="muted tiny">
+                检索范围 {{ refusal.retrieval.index_size }} 个片段，命中 {{ refusal.retrieval.total_hits }} 条。
+              </p>
+            </details>
 
             <!--
               这些是**提示**不是问题：做成 chip 会被当成问句发出去，再吃一次拒答。
@@ -1057,15 +1034,8 @@ onBeforeUnmount(() => {
               <li v-for="tip in refusal.suggestions" :key="tip" class="muted small">{{ tip }}</li>
             </ul>
 
-            <!--
-              这些是**提示**不是问题：做成 chip 会被当成问句发出去，再吃一次拒答。
-              所以在这里以文字呈现；可点击的是下方「继续追问」里那几条问句。
-            -->
-            <ul v-if="refusal.suggestions.length" class="refusal-tips">
-              <li v-for="tip in refusal.suggestions" :key="tip" class="muted small">{{ tip }}</li>
-            </ul>
-
-            <div v-if="refusal.rejected_candidates.length" class="sub-block">
+            <details v-if="refusal.rejected_candidates.length" class="sub-block">
+              <summary>查看系统看过但未采用的片段</summary>
               <h4 class="sec-title">被覆盖率闸门拦下的片段</h4>
               <p class="muted tiny">
                 这些片段被判定为"和你问的不是一件事"。如果你觉得其中某条就是你要的，可以换用政策原文里的措辞再问。
@@ -1077,7 +1047,7 @@ onBeforeUnmount(() => {
                   <p class="cite-body">{{ c.content }}</p>
                 </li>
               </ul>
-            </div>
+            </details>
 
             <p class="muted tiny">
               换个问法可以直接点下方建议，或到「政策知识库」翻原文。
@@ -1088,7 +1058,6 @@ onBeforeUnmount(() => {
           <section v-if="degraded" class="turn-bot warn">
             <div class="bot-head">
               <span class="kicker warn">降级模式：未配置模型</span>
-              <span class="tag unknown">4006</span>
             </div>
             <p class="muted">{{ degraded.note }}</p>
             <ul class="reject-list">
@@ -1103,7 +1072,6 @@ onBeforeUnmount(() => {
           <section v-if="citationRejected" class="turn-bot warn">
             <div class="bot-head">
               <span class="kicker warn">这条解答被拦下：引用对不上原文</span>
-              <span class="tag not_met">4003</span>
             </div>
             <p class="muted">
               模型给出的内容里有 {{ citationRejected.rejected_indexes.length }} 处引用编号越界
@@ -1120,9 +1088,7 @@ onBeforeUnmount(() => {
           <section v-if="fatal" class="turn-bot err">
             <h3>请求失败</h3>
             <p class="muted">{{ fatal }}</p>
-            <p class="muted tiny">
-              如果是 4002，说明模型这次没能在预算内给出结果（不是"没有依据"），可以重试或换个问法。
-            </p>
+            <p class="muted tiny">这次没有生成可用解答，可以稍后重试或换一种问法。</p>
           </section>
         </div>
       </main>
@@ -1198,7 +1164,6 @@ onBeforeUnmount(() => {
       </div>
       <div class="composer-foot">
         <span>Enter 发送 · Shift + Enter 换行</span>
-        <span>回答只依据知识库中的政策原文</span>
       </div>
     </footer>
   </div>
@@ -2094,7 +2059,18 @@ onBeforeUnmount(() => {
   }
 
   .chat-side {
-    display: none;
+    /* R24-D：按钮还在就让历史真的能打开；不是隐藏按钮却留一个死控件。 */
+    position: fixed;
+    top: 76px;
+    right: 14px;
+    z-index: 30;
+    width: min(300px, calc(100vw - 28px));
+    max-height: calc(100vh - 100px);
+    padding: 12px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 16px 40px rgba(15, 40, 35, 0.18);
   }
 }
 </style>

@@ -143,10 +143,7 @@ onMounted(loadPlans)
     <header class="page-head">
       <div>
         <h2>计划与任务</h2>
-        <p class="muted small">
-          计划由匹配结果生成，确认后才落库。任务状态只能按 todo → doing → done 前进，
-          「撤销完成」只能退回待办——否则"完成时间"就没有解释力了。
-        </p>
+        <p class="muted small">计划由匹配结果生成，确认后才保存；在这里安排步骤、截止时间和完成进度。</p>
       </div>
       <select v-model="statusFilter" class="select" @change="loadPlans">
         <option value="">全部计划</option>
@@ -163,7 +160,8 @@ onMounted(loadPlans)
         <h3>计划（{{ planTotal }}）</h3>
         <p v-if="loading" class="muted small">加载中…</p>
         <p v-else-if="!plans.length" class="muted small">
-          还没有计划。到「资格匹配」页比对一次，然后生成计划草稿并确认。
+          <template v-if="statusFilter">当前筛选下没有计划，可以切换回“全部计划”。</template>
+          <template v-else>还没有计划。到「资格匹配」页比对一次，然后生成计划草稿并确认。</template>
         </p>
         <ul v-else class="plan-list">
           <li

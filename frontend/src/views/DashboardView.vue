@@ -129,16 +129,16 @@ const today = computed(() =>
 /** 欢迎区的一行服务提示：学生与管理员看到的不一样，但都只说"能做什么"，不写建设进度。 */
 const serviceHint = computed(() =>
   auth.isAdmin
-    ? '管理员视图：可维护政策库、复核规则、处理用户反馈。'
-    : '政策、指南、匹配、日历四件事都能从这里开始，先看指南再办事更稳妥。',
+    ? '在这里查看数据、管理用户并处理待办内容。'
+    : '待办、近期安排和校园事务都从这里开始。',
 )
 
 /** 四个快捷入口：问答 / 匹配 / 指南 / 日历，图标沿用左侧导航同一套，不另起炉灶。 */
 const quickActions = [
-  { to: '/ask', icon: '?', title: '智能政策问答', desc: '带引用、会拒答' },
-  { to: '/match', icon: '◎', title: '资格条件匹配', desc: '三态判定、不猜' },
-  { to: '/guides', icon: '▦', title: '校园事务指南', desc: '先看条件再办事' },
-  { to: '/calendar', icon: '▩', title: '我的校园日历', desc: '日程与待办同步' },
+  { to: '/ask', icon: '?', title: '智能政策问答' },
+  { to: '/match', icon: '◎', title: '资格条件匹配' },
+  { to: '/guides', icon: '▦', title: '校园事务指南' },
+  { to: '/calendar', icon: '▩', title: '我的校园日历' },
 ]
 
 const overdueTone = computed(() => ((stats.value?.overdue ?? 0) > 0 ? 'danger' : 'ok'))
@@ -194,10 +194,6 @@ function goCalendar(item: CalendarItem) {
         <p class="sub">{{ today }}</p>
         <p class="hero-hint">{{ serviceHint }}</p>
       </div>
-      <div class="hero-actions">
-        <router-link class="btn btn-sm" to="/ask">提个问题</router-link>
-        <router-link class="btn btn-sm btn-ghost" to="/match">查申请资格</router-link>
-      </div>
     </div>
 
     <!-- 快捷操作区：四个高频入口，一眼找到"从哪开始" -->
@@ -206,7 +202,6 @@ function goCalendar(item: CalendarItem) {
         <span class="quick-icon">{{ q.icon }}</span>
         <span class="quick-text">
           <strong>{{ q.title }}</strong>
-          <small>{{ q.desc }}</small>
         </span>
         <span class="quick-arrow" aria-hidden="true">→</span>
       </router-link>
@@ -321,6 +316,42 @@ function goCalendar(item: CalendarItem) {
       </div>
     </section>
 
+    <!-- 学生最关心的是马上要办的事：待办排在更新/推荐之前 -->
+    <section class="card">
+      <div class="list-head">
+        <h3>我的待办</h3>
+        <span class="muted tiny">{{ upcoming.length }} 项在办</span>
+        <router-link v-if="upcoming.length" class="more" to="/plans">去任务中心 →</router-link>
+      </div>
+      <AutoScrollList v-if="upcoming.length">
+        <div
+          v-for="task in upcoming"
+          :key="`top-${task.id}`"
+          class="row"
+          role="button"
+          tabindex="0"
+          :title="`去「计划与任务」查看 ${task.title}`"
+          @click="go('/plans')"
+          @keydown.enter="go('/plans')"
+          @keydown.space.prevent="go('/plans')"
+        >
+          <span class="tag" :class="task.status === 'doing' ? 'info' : 'plain'">
+            {{ TASK_STATUS_LABEL[task.status] ?? task.status }}
+          </span>
+          <div class="grow">
+            <div class="item-title">{{ task.title }}</div>
+            <div class="muted tiny">
+              {{ dueText(task) }}
+              <template v-if="task.needs_human_confirmation"> · 需人工确认日期</template>
+            </div>
+          </div>
+          <span class="tag plain">{{ task.priority }}</span>
+        </div>
+      </AutoScrollList>
+      <p v-else-if="loading" class="empty">读取中…</p>
+      <p v-else class="empty">名下暂无待办。先做一次「资格匹配」并确认计划，任务会自动生成。</p>
+    </section>
+
     <!-- R15 政策更新：只报事实（哪份政策 / 发布日期 / 有效状态 / 与我的计划），
          不写一句"改了什么条款"——系统不做条款 diff，编出来的差异比没有更害人 -->
     <section v-if="updateItems.length" class="card updates-card">
@@ -364,46 +395,6 @@ function goCalendar(item: CalendarItem) {
     <RecommendPanel />
 
     <div class="grid">
-      <!-- 近期待办 -->
-      <section class="card">
-        <div class="list-head">
-          <h3>我的待办</h3>
-          <span class="muted tiny">
-            {{ upcoming.length }} 项在办<template v-if="upcoming.length > 4"> · 悬停暂停</template>
-          </span>
-        </div>
-        <AutoScrollList v-if="upcoming.length">
-          <div
-            v-for="task in upcoming"
-            :key="task.id"
-            class="row"
-            role="button"
-            tabindex="0"
-            :title="`去「计划与任务」查看 ${task.title}`"
-            @click="go('/plans')"
-            @keydown.enter="go('/plans')"
-            @keydown.space.prevent="go('/plans')"
-          >
-            <span class="tag" :class="task.status === 'doing' ? 'info' : 'plain'">
-              {{ TASK_STATUS_LABEL[task.status] ?? task.status }}
-            </span>
-            <div class="grow">
-              <div class="item-title">{{ task.title }}</div>
-              <div class="muted tiny">
-                {{ dueText(task) }}
-                <template v-if="task.needs_human_confirmation"> · 需人工确认日期</template>
-              </div>
-            </div>
-            <span class="tag plain">{{ task.priority }}</span>
-          </div>
-        </AutoScrollList>
-        <p v-else-if="loading" class="empty">读取中…</p>
-        <p v-else class="empty">
-          名下暂无待办。先做一次「资格匹配」并确认计划，任务会自动生成。
-        </p>
-        <router-link v-if="upcoming.length" class="more" to="/plans">去任务中心 →</router-link>
-      </section>
-
       <!-- 政策速览 -->
       <section class="card">
         <div class="list-head">
@@ -505,60 +496,6 @@ function goCalendar(item: CalendarItem) {
         <router-link class="more" to="/ask">去智能问答 →</router-link>
       </section>
 
-      <!-- 任务分布 -->
-      <section class="card">
-        <div class="list-head">
-          <h3>任务分布</h3>
-          <span class="muted tiny">按当前账号统计</span>
-        </div>
-        <template v-if="stats && stats.total > 0">
-          <ul class="bars">
-            <li v-for="bar in statusBars" :key="bar.status">
-              <span class="bar-label">{{ bar.label }}</span>
-              <span class="bar-track">
-                <span :class="['bar-fill', bar.status]" :style="{ width: `${bar.percent}%` }" />
-              </span>
-              <span class="bar-count mono">{{ bar.count }}</span>
-            </li>
-          </ul>
-          <p class="muted tiny bar-foot">
-            计划：草稿 {{ stats.plans.draft ?? 0 }} · 已确认 {{ stats.plans.confirmed ?? 0 }} ·
-            已归档 {{ stats.plans.archived ?? 0 }}
-          </p>
-        </template>
-        <p v-else class="empty">
-          {{ loading ? '读取中…' : '这个账号名下还没有任务。管理员不办理学生事务，看到 0 属正常。' }}
-        </p>
-      </section>
-
-      <!-- 服务状态：只给学生/管理员看最必要的一条，不放版本号与模式名 -->
-      <section class="card">
-        <div class="list-head">
-          <h3>服务状态</h3>
-          <span class="muted tiny">来自 /health</span>
-        </div>
-        <dl v-if="health" class="kv">
-          <dt>数据库</dt>
-          <dd>
-            <span class="tag" :class="health.db === 'ok' ? 'met' : 'not-met'">
-              {{ health.db === 'ok' ? '正常' : '不可用' }}
-            </span>
-          </dd>
-          <dt>问答能力</dt>
-          <dd>
-            <span class="tag" :class="health.llm_mode === 'llm' ? 'met' : 'unknown'">
-              {{ health.llm_mode === 'llm' ? '已接入模型' : '仅检索原文' }}
-            </span>
-          </dd>
-          <dt>检索方式</dt>
-          <dd class="small">
-            {{ health.embedding_mode === 'vector' ? '向量 + 关键词混合' : '关键词（BM25）' }}
-          </dd>
-          <dt>政策文件</dt>
-          <dd class="small">{{ health.document_count }} 份 · {{ health.chunk_count }} 个片段</dd>
-        </dl>
-        <p v-else class="empty">{{ loading ? '读取中…' : '未取到服务状态' }}</p>
-      </section>
     </div>
   </div>
 </template>

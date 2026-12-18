@@ -166,7 +166,6 @@ async function confirmPlan() {
   <section class="card rec">
     <div class="list-head">
       <h3>为你推荐</h3>
-      <span class="muted tiny">{{ profileLine }}</span>
       <button class="btn btn-sm btn-ghost rec-refresh" :disabled="loading" @click="load">
         {{ loading ? '刷新中…' : '刷新推荐' }}
       </button>

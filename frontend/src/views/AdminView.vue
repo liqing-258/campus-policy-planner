@@ -694,8 +694,9 @@ function completenessPct(value: number) {
   <div class="page dc">
     <div class="page-head dc-head">
       <h2>数据中心</h2>
-      <span class="sub">学生画像记录与提问偏好统计 · 仅管理员可见</span>
+      <span class="sub">学生画像与提问统计</span>
       <div class="tail">
+        <router-link class="btn btn-sm btn-ghost" to="/admin/manage">用户与内容管理</router-link>
         <span v-if="pSummary?.generated_at" class="dim tiny">
           更新于 {{ formatTime(pSummary.generated_at) }}
         </span>
@@ -865,10 +866,7 @@ function completenessPct(value: number) {
           {{ loading ? '读取中…' : '提问量还不够抽词。至少积累几条提问后再来看。' }}
         </p>
       </div>
-      <p class="dim tiny cloud-note">
-        只出现一次的词汇字号小到看不清、悬停也只能回"出现 1 次"，属于噪声，已过滤。
-        鼠标移到词上可看出现次数；词云按卡片实际宽高重新排布，改变窗口大小会重排。
-      </p>
+      <p class="dim tiny cloud-note">鼠标移到词上可查看出现次数；只显示出现两次及以上的词。</p>
     </section>
 
     <!-- ============ 第四块：时段 + 活跃度 ============ -->
@@ -911,9 +909,7 @@ function completenessPct(value: number) {
           </div>
         </div>
         <p v-else class="empty">{{ loading ? '读取中…' : '暂无提问时段数据。' }}</p>
-        <p class="dim tiny chart-note">
-          已按北京时间（UTC+8）分桶：库里存的是 UTC，直接分桶会把"晚上问得多"错判成"下午"。
-        </p>
+        <p class="dim tiny chart-note">按北京时间统计提问分布。</p>
       </section>
 
       <section class="card dc-card">

@@ -175,16 +175,9 @@ onMounted(loadDocuments)
     <header class="page-head">
       <div>
         <h2>规则管理</h2>
-        <p class="muted small">
-          把政策原文拆成可判定的条件、材料与时间节点。抽取结果默认「待复核」，
-          逐条通过后才参与匹配——这是学生看到的每一条结论能追溯到原文的前提。
-        </p>
+        <p class="muted small">从政策原文整理条件、材料和时间节点；只有通过人工复核的规则才参与资格匹配。</p>
       </div>
     </header>
-
-    <p v-if="!auth.isAdmin" class="card warn-card muted">
-      当前账号是学生，只能查看。规则抽取与复核需要管理员权限。
-    </p>
 
     <section class="card">
       <div class="row">
@@ -193,7 +186,7 @@ onMounted(loadDocuments)
           <select v-model="documentId" class="select" @change="loadRules">
             <option value="" disabled>选择文件</option>
             <option v-for="d in documents" :key="d.id" :value="d.id">
-              {{ d.title }}（{{ d.parse_status }} · {{ d.chunk_count }} 片段）
+              {{ d.title }}
             </option>
           </select>
         </label>
@@ -379,7 +372,7 @@ onMounted(loadDocuments)
               @click="review(r, 'rejected')"
             >拒绝</button>
             <span class="muted tiny">
-              通过前必须补齐 field_key 与 operator（条件类），否则后端会打回。
+              通过前请先核对引用原文；未通过的规则不参与匹配。
             </span>
           </div>
         </li>

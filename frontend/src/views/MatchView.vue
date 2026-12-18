@@ -21,6 +21,7 @@ import {
   type MatchItem,
   type MatchStatus,
   type Paged,
+  type SavedProfile,
 } from '../api/client'
 import {
   MATCH_LABEL,
@@ -33,7 +34,8 @@ import {
 } from '../utils/format'
 import CorrectionModal from '../components/CorrectionModal.vue'
 import { toConfirmPayload } from '../utils/plan'
-import { GRADE_MAX_BY_TYPE, GRADE_MIN, useMatchStore } from '../stores/match'
+import { GRADE_MIN, useMatchStore } from '../stores/match'
+import { profileToForm } from '../utils/profile'
 
 const documents = ref<DocumentRow[]>([])
 /** 每份文件"已复核的条件类规则"条数——匹配能不能跑，取决于这个数不是 0。 */
@@ -55,6 +57,9 @@ const error = ref('')
 const notice = ref('')
 /** 2008 时后端回传的"这份文件里真实的奖项清单"，用来让用户直接改选。 */
 const noticeGroups = ref<string[]>([])
+const profileMsg = ref('')
+const profileErr = ref('')
+const savingProfile = ref(false)
 
 /**
  * **R8：画像与结论搬进 store。**
@@ -385,6 +390,35 @@ function buildProfile(): Record<string, unknown> {
   return out
 }
 
+async function loadSavedProfile(showMessage = false) {
+  profileErr.value = ''
+  try {
+    const saved = await api.get<SavedProfile>('/student-profile')
+    if (!saved.profile || !Object.keys(saved.profile).length) {
+      if (showMessage) profileMsg.value = '还没有保存过画像，请先在「个人资料」里保存。'
+      return
+    }
+    Object.assign(profile, profileToForm(saved.profile))
+    profileMsg.value = `已载入保存的画像${saved.updated_at ? `（${formatDate(saved.updated_at)}）` : ''}`
+  } catch (err) {
+    profileErr.value = err instanceof Error ? err.message : '读取已保存画像失败'
+  }
+}
+
+async function saveProfileNow() {
+  profileErr.value = ''
+  profileMsg.value = ''
+  savingProfile.value = true
+  try {
+    await api.put('/student-profile', buildProfile())
+    profileMsg.value = '当前画像已保存到「个人资料」，下次可直接载入。'
+  } catch (err) {
+    profileErr.value = err instanceof Error ? err.message : '保存画像失败'
+  } finally {
+    savingProfile.value = false
+  }
+}
+
 async function runMatch() {
   if (!match.documentId) return
   // 点按钮会先触发输入框 blur（夹取已生效），这里再夹一次兜底：
@@ -559,6 +593,8 @@ onMounted(async () => {
       match.persist()
     }
   }
+  // R24-E：本页缓存为空时，自动载入在「个人资料」里保存的当前画像；不覆盖用户本次会话的已填内容。
+  if (Object.values(profile).every((v) => !v.trim())) await loadSavedProfile()
 })
 
 // 换文件必须清空奖项：上一份文件里的「励志奖学金」在这份文件里可能根本不存在，
@@ -594,8 +630,7 @@ watch(
       <div>
         <h2>资格匹配</h2>
         <p class="muted small">
-          按政策条款逐条比对，结果只有三种：符合、不符合、无法判定。
-          「无法判定」会说明缺什么——这是系统主动承认不知道，而不是猜一个结论。
+          逐条核对已复核的政策条件，分清符合、不符合与无法判定。
         </p>
       </div>
     </header>
@@ -622,8 +657,7 @@ watch(
           <select v-model="match.documentId" class="select">
             <option value="" disabled>选择一份可用于匹配的政策</option>
             <option v-for="d in documents" :key="d.id" :value="d.id">
-              {{ d.title }}（已复核条件 {{ d.rule_summary?.approved_conditions ?? 0 }} 条 ·
-              {{ d.chunk_count }} 片段）
+              {{ d.title }}
             </option>
           </select>
         </label>
@@ -635,11 +669,7 @@ watch(
           </select>
         </label>
       </div>
-      <p v-if="groups.length" class="muted tiny">
-        这份文件里有 {{ groups.length }} 套奖项条件。不选奖项会把全部条件一起比对——
-        绩点 3.2 在「励志奖学金」下符合、在「优秀学生奖学金」下不符合，混着比会判错人。
-        选中奖项后，只比对明确标注该奖项的条件，以及未标注奖项的通用条件。
-      </p>
+      <p v-if="groups.length" class="muted tiny">建议选择你申请的奖项，避免把不同奖项的条件混在一起判断。</p>
       <!-- R20：选中文件后先给结论，再让用户填表。
            之前这里的判断只有"有 0 条已复核条件"一种说法，而 0 条背后有五种处境；
            现在按状态说清是哪一种，以及下一步该谁做什么。 -->
@@ -647,11 +677,6 @@ watch(
         <div class="rule-state-head">
           <span :class="['tag', RULE_STATE[currentSummary.state]?.tone ?? 'plain']">
             {{ RULE_STATE[currentSummary.state]?.label ?? currentSummary.state }}
-          </span>
-          <span class="muted tiny">
-            已复核条件 {{ currentSummary.approved_conditions }} 条
-            <template v-if="currentSummary.total_rules"> · 共 {{ currentSummary.total_rules }} 条规则</template>
-            <template v-if="currentSummary.pending_review"> · 待复核 {{ currentSummary.pending_review }} 条</template>
           </span>
         </div>
         <p class="rule-state-hint">{{ RULE_STATE[currentSummary.state]?.hint }}</p>
@@ -676,7 +701,13 @@ watch(
       </div>
 
       <h3 class="sub">我的画像</h3>
-      <p class="muted tiny">全部选填。留空的字段会变成「缺少信息」而不是「不符合」——两者含义完全不同。</p>
+      <p class="muted tiny">全部选填。未填写只会被当作“缺少信息”，不会被判为“不符合”。</p>
+      <div class="saved-profile-row">
+        <button class="btn btn-sm btn-ghost" type="button" @click="loadSavedProfile(true)">载入已保存画像</button>
+        <button class="btn btn-sm btn-ghost" type="button" :disabled="savingProfile" @click="saveProfileNow">{{ savingProfile ? '保存中…' : '保存当前画像' }}</button>
+        <span v-if="profileMsg" class="ok-line tiny">{{ profileMsg }}</span>
+        <span v-if="profileErr" class="err-line tiny">{{ profileErr }}</span>
+      </div>
       <!-- R18：填写进度——一眼看出还差哪几项，而不是扫完九格才意识到漏了 -->
       <div class="fill-hint">
         <span class="fill-track">
@@ -735,15 +766,8 @@ watch(
         </div>
       </div>
 
-      <p class="muted tiny">
-        年级的可选范围随学生类型变化：全日制在校专科生 1–{{ GRADE_MAX_BY_TYPE['全日制在校专科生'] }},
-        全日制在校本科生 1–{{ GRADE_MAX_BY_TYPE['全日制在校本科生'] }}，其他类型 1–8。
-        超出范围会取最近的边界值（输 9 得 4，输 0 得 1），输入框不接受加减号与小数点。
-      </p>
-
       <p v-if="invalidFields.length" class="invalid-line">
-        {{ invalidFields.join('、') }} 超出允许范围（绩点 0–5、排名 0–100、学分 0–300），
-        请改正后再匹配——系统不会替你把越界值改成边界值。
+        以下字段超出允许范围，请改正后再匹配：{{ invalidFields.join('、') }}。
       </p>
 
       <div class="actions">
@@ -754,10 +778,9 @@ watch(
         >
           {{ matching ? '比对中…' : '开始匹配' }}
         </button>
-        <span class="muted tiny">不调用模型：同样的画像每次得到同样的结果。</span>
       </div>
       <p v-if="selectVersions && selectVersions.count > 1" class="version-pre-warn">
-        该政策在知识库有 {{ selectVersions.count }} 个版本，判定前请核对使用的是不是现行有效版——
+        该政策在知识库有 {{ selectVersions.count }} 个版本，效力未核实，请先确认适用版本——
         <router-link :to="`/library?doc=${selectVersions.document_id}`">查看版本列表</router-link>
       </p>
     </section>
@@ -777,13 +800,18 @@ watch(
           @click="match.targetGroup = g; runMatch()"
         >{{ g }}</button>
       </div>
-      <p class="muted tiny">
-        管理员需要先在该文件上运行规则抽取，并逐条复核通过——没复核的规则不参与判定，
-        否则等于拿模型的一次猜测去回答"你符不符合条件"。
-      </p>
     </section>
 
     <template v-if="result">
+      <!-- R24-C（Q3）：已批准规则不完整时，不能把部分条件的 met 汇总说成“你符合全部条件”。 -->
+      <section v-if="result.coverage && !result.coverage.complete" class="card warn-card coverage-warning">
+        <h3>仅核对了部分条件，不能认定完整资格</h3>
+        <p class="muted small">{{ result.coverage.note }}</p>
+        <ul v-if="result.coverage.missing.length" class="coverage-missing">
+          <li v-for="item in result.coverage.missing" :key="item">{{ item }}</li>
+        </ul>
+        <p class="muted tiny">下面只是“已复核条件”的逐条结果。未覆盖的条件不是“符合”，请向政策解释部门确认后再办理。</p>
+      </section>
       <!-- R15：版本核对提醒。有多个版本时先说版本，再说结论 -->
       <section v-if="result.version_note" class="card version-warn">
         <p>
@@ -1355,4 +1383,18 @@ watch(
   font-size: 12px;
   color: var(--c-unknown);
 }
+.saved-profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.coverage-missing {
+  margin: 8px 0 8px 18px;
+  padding: 0;
+  color: var(--c-text-2);
+  font-size: 13px;
+}
+.coverage-missing li { margin: 4px 0; }
 </style>

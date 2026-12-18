@@ -111,6 +111,8 @@ export const api = {
     }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) }),
+  put: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   remove: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
   upload: <T>(path: string, form: FormData) =>
     request<T>(path, { method: 'POST', body: form }),
@@ -182,6 +184,58 @@ export interface RegisterResult extends LoginResult {
   /** `student_no_suffix` = 没填密码，用了学号后 6 位作初始口令 */
   password_source: 'custom' | 'student_no_suffix'
   initial_password: string | null
+}
+
+// ---------- R24-E：画像、个人资料、管理员管理（Q4 新增范围） ----------
+export interface ProfilePayload {
+  student_type?: string | null
+  grade?: number | null
+  gpa?: number | null
+  rank_percent?: number | null
+  disciplinary_record?: string | null
+  poverty_certified?: string | null
+  major?: string | null
+  credits_earned?: number | null
+  enrollment_status?: string | null
+}
+
+export interface SavedProfile {
+  profile: ProfilePayload
+  updated_at: string | null
+  updated_by: string | null
+}
+
+export interface AdminUserRow extends User {
+  created_at: string | null
+  conversation_count: number
+  match_count: number
+  has_saved_profile: boolean
+}
+
+export interface PolicyReviewRow {
+  document_id: string
+  title: string
+  file_name: string
+  file_type: string
+  version_label: string | null
+  effective_status: string
+  published_at: string | null
+  scope_note: string | null
+  chunk_count: number
+  content_review_status: 'pending' | 'needs_changes' | 'reviewed'
+  content_review_note: string | null
+  content_reviewed_by: string | null
+  content_reviewed_at: string | null
+}
+
+export interface PolicyReviewData {
+  items: PolicyReviewRow[]
+  total: number
+}
+
+export interface StudentProfileAdminRow extends SavedProfile {
+  user: User
+  has_saved_profile: boolean
 }
 
 // ---------- 管理员数据看板（R9）----------
@@ -313,6 +367,17 @@ export interface RuleSummary {
   last_attempt_message: string | null
   last_attempt_rules: number | null
   conflict: boolean
+  /** R24-C：只核对已复核规则；coverage.complete=false 时不能认定完整资格 */
+  coverage?: CoverageInfo
+}
+
+export interface CoverageInfo {
+  verified: boolean
+  complete: boolean
+  expected_conditions: number | null
+  approved_conditions: number
+  missing: string[]
+  note: string
 }
 
 export interface DocumentRow {
@@ -337,6 +402,10 @@ export interface DocumentRow {
   parse_hint: string | null
   /** R20：规则准备度。上传接口也会带（通常全是 0 / pending_extract） */
   rule_summary?: RuleSummary | null
+  content_review_status?: 'pending' | 'needs_changes' | 'reviewed'
+  content_review_note?: string | null
+  content_reviewed_by?: string | null
+  content_reviewed_at?: string | null
 }
 
 export interface ChunkRow {
@@ -607,6 +676,8 @@ export interface MatchData {
   target_group?: string | null
   /** 被奖项过滤掉的条件规则条数 */
   filtered_out?: number
+  /** R24-C：当前只核对已复核的条件，不自动等于完整资格 */
+  coverage?: CoverageInfo
 }
 
 export interface DraftTask {

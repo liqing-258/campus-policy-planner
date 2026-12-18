@@ -21,6 +21,7 @@ const router = useRouter()
 
 const overview = ref<GuideOverview | null>(null)
 const items = ref<GuideCard[]>([])
+const totalItems = ref(0)
 const loading = ref(true)
 const error = ref('')
 
@@ -61,7 +62,7 @@ async function loadOverview() {
 }
 
 async function loadItems() {
-  const params = new URLSearchParams({ page: '1', page_size: '60' })
+  const params = new URLSearchParams({ page: '1', page_size: '100' })
   if (activeCategory.value) params.set('category', activeCategory.value)
   const query = keyword.value.trim()
   if (query) params.set('q', query)
@@ -69,6 +70,7 @@ async function loadItems() {
     `/guides/items?${params.toString()}`,
   )
   items.value = data.items
+  totalItems.value = data.total
 }
 
 async function bootstrap() {
@@ -131,7 +133,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
       <div>
         <h2>校园事务指南</h2>
         <p class="sub">
-          把政策文件拆成能照着办的步骤：先看条件与材料，再决定要不要问 AI 或跑一次资格匹配。
+          按事项查看条件、材料与办理步骤。
         </p>
       </div>
       <div class="tail">
@@ -210,7 +212,6 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
     <section v-if="!filtering && recommended.length" class="block">
       <h3 class="block-title">
         常用事项
-        <span class="muted tiny">按办理频次挑选，不是"推荐算法"</span>
       </h3>
       <div class="item-grid compact">
         <button
@@ -228,7 +229,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
     <section class="block">
       <h3 class="block-title">
         {{ listTitle }}
-        <span class="muted tiny">{{ items.length }} 项</span>
+        <span class="muted tiny">{{ totalItems }} 项</span>
       </h3>
       <p v-if="activeCategoryData?.note" class="muted tiny note-line">
         {{ activeCategoryData.note }}

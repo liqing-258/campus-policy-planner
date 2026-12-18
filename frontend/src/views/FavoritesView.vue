@@ -134,10 +134,7 @@ onMounted(async () => {
     <header class="page-head">
       <div>
         <h2>我的收藏</h2>
-        <p class="muted small">
-          把常用的政策、指南、问答与办理事项收进来，形成一个随取随用的个人常用信息库。
-          政策有效状态与问答原文都实时取自知识库，收藏不会变成过期快照。
-        </p>
+        <p class="muted small">常用的政策、指南、问答和办理事项会保存在这里，状态与原文以知识库当前内容为准。</p>
       </div>
     </header>
 
@@ -178,10 +175,12 @@ onMounted(async () => {
 
       <div v-if="loading" class="empty">正在读取收藏…</div>
       <div v-else-if="!items.length" class="empty">
-        <strong>还没有收藏。</strong>
-        <br />
-        到「政策知识库」「校园事务指南」或「智能问答」里，把常用的内容点一下收藏，
-        就会出现在这里。
+        <template v-if="keyword.trim() || activeType">
+          <strong>没有符合条件的收藏。</strong><br />可以更换关键词或取消类型筛选。
+        </template>
+        <template v-else>
+          <strong>还没有收藏。</strong><br />在政策、指南或问答里点一下收藏，就会出现在这里。
+        </template>
       </div>
 
       <div v-else class="fav-list">

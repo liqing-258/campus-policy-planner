@@ -108,6 +108,7 @@ const navGroups = computed(() => {
         { to: '/library', label: '政策知识库', icon: '▣' },
         // 收藏是个人常用信息库，与知识库并列：一个看「全部政策」，一个看「我常用的」
         { to: '/favorites', label: '我的收藏', icon: '★' },
+        { to: '/account', label: '个人资料', icon: '◉' },
       ],
     },
   ]
@@ -117,6 +118,7 @@ const navGroups = computed(() => {
       items: [
         // 数据中心排在规则管理之前：它是管理员每天都在看的，规则管理是偶尔改一次
         { to: '/admin', label: '数据中心', icon: '◱' },
+        { to: '/admin/manage', label: '用户与内容', icon: '◫' },
         { to: '/rules', label: '规则管理', icon: '⚙' },
       ],
     })
@@ -165,8 +167,8 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 
       <div class="spacer" />
 
-      <div v-if="auth.isLoggedIn" class="scope-label" title="所有数据按当前账号隔离">
-        数据范围 · 本人
+      <div v-if="auth.isLoggedIn" class="scope-label" :title="auth.isAdmin ? '管理员可按职责查看必要的数据并执行管理操作，变更均留痕' : '所有个人数据按当前账号隔离'">
+        {{ auth.isAdmin ? '管理范围 · 按职责' : '个人数据 · 仅本人' }}
       </div>
 
       <div v-if="auth.isLoggedIn" class="who">
