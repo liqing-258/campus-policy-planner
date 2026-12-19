@@ -468,10 +468,7 @@ function search() {
 
     <section v-if="auth.isAdmin" class="card upload-card">
       <h3>上传政策文件</h3>
-      <p class="muted small">
-        支持 PDF / DOCX / TXT / MD。扫描件（无文本层）会被识别为「无有效文本」而不是硬塞进索引——
-        本系统不含 OCR。
-      </p>
+      <p class="muted small">支持 PDF / DOCX / TXT / MD。</p>
       <div class="upload-grid">
         <label class="field">
           <span>学年</span>
@@ -495,7 +492,6 @@ function search() {
           </select>
         </label>
       </div>
-      <p class="muted tiny">没有正式依据的学年、发布日期和效力请保持“未核实”；文件名的年份只能作目录线索，不代表生效。</p>
       <div class="upload-row">
         <button class="btn" :disabled="uploading" @click="fileInput?.click()">
           {{ uploading ? '上传中…' : '选择文件并上传' }}
@@ -509,7 +505,6 @@ function search() {
           class="hidden-input"
           @change="onUpload"
         />
-        <span class="muted tiny">支持 PDF / DOCX / TXT / MD</span>
       </div>
       <p v-if="uploadMsg" class="ok-line">{{ uploadMsg }}</p>
       <p v-if="uploadError" class="err-line">{{ uploadError }}</p>
@@ -622,17 +617,13 @@ function search() {
               <td class="num">{{ doc.chunk_count }}</td>
               <td class="muted small">{{ formatTime(doc.created_at) }}</td>
               <td>
-                <button
-                  v-if="auth.isAdmin"
-                  class="link"
-                  @click="startEdit(doc)"
-                >版本信息</button>
-                <button
-                  v-if="auth.isAdmin"
-                  class="link danger"
-                  @click="removeDoc(doc)"
-                >下架</button>
-                <FavoriteButton target-type="document" :target-id="doc.id" />
+                <div class="doc-actions">
+                  <span v-if="auth.isAdmin" class="doc-admin-actions">
+                    <button class="link" @click="startEdit(doc)">版本信息</button>
+                    <button class="link danger" @click="removeDoc(doc)">下架</button>
+                  </span>
+                  <FavoriteButton target-type="document" :target-id="doc.id" />
+                </div>
               </td>
             </tr>
             <tr v-if="editingId === doc.id" class="detail-row">
@@ -950,6 +941,24 @@ function search() {
 /* 操作列里的两个按钮是裸 <button class="link">，没有间距会粘成一个词 */
 .table td .link + .link {
   margin-left: var(--space-3);
+}
+
+.doc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.doc-admin-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.doc-admin-actions .link + .link {
+  margin-left: 0;
 }
 
 .edit-grid {

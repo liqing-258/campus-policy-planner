@@ -129,17 +129,25 @@ const today = computed(() =>
 /** 欢迎区的一行服务提示：学生与管理员看到的不一样，但都只说"能做什么"，不写建设进度。 */
 const serviceHint = computed(() =>
   auth.isAdmin
-    ? '在这里查看数据、管理用户并处理待办内容。'
+    ? '在这里查看数据、管理用户，维护政策与规则。'
     : '待办、近期安排和校园事务都从这里开始。',
 )
 
-/** 四个快捷入口：问答 / 匹配 / 指南 / 日历，图标沿用左侧导航同一套，不另起炉灶。 */
-const quickActions = [
-  { to: '/ask', icon: '?', title: '智能政策问答' },
-  { to: '/match', icon: '◎', title: '资格条件匹配' },
-  { to: '/guides', icon: '▦', title: '校园事务指南' },
-  { to: '/calendar', icon: '▩', title: '我的校园日历' },
-]
+/** R26：学生看事务快捷入口；管理员不再出现资格匹配，改为管理入口。 */
+const quickActions = computed(() => auth.isAdmin
+  ? [
+      { to: '/admin', icon: '◱', title: '数据中心' },
+      { to: '/admin/manage', icon: '◫', title: '用户与内容管理' },
+      { to: '/rules', icon: '⚙', title: '规则管理' },
+      { to: '/ask', icon: '?', title: '智能政策问答' },
+    ]
+  : [
+      { to: '/ask', icon: '?', title: '智能政策问答' },
+      { to: '/match', icon: '◎', title: '资格条件匹配' },
+      { to: '/guides', icon: '▦', title: '校园事务指南' },
+      { to: '/calendar', icon: '▩', title: '我的校园日历' },
+    ],
+)
 
 const overdueTone = computed(() => ((stats.value?.overdue ?? 0) > 0 ? 'danger' : 'ok'))
 
@@ -209,8 +217,8 @@ function goCalendar(item: CalendarItem) {
 
     <p v-if="error" class="err-line">{{ error }}</p>
 
-    <!-- 四个数：全部来自 /tasks/stats，口径只在那一个地方定义 -->
-    <div class="grid grid-4">
+    <!-- 四个数：全部来自 /tasks/stats，口径只在那一个地方定义；管理员不需要学生任务 -->
+    <div v-if="!auth.isAdmin" class="grid grid-4">
       <div class="stat accent">
         <span class="k">待办事项</span>
         <span class="v">{{ stats?.open ?? '—' }}<small>项</small></span>
@@ -243,7 +251,7 @@ function goCalendar(item: CalendarItem) {
       三类都是"现在能动手的事"，与下面的「我的待办」不同：后者是全量列表，
       这里是按时间窗口筛过的。
     -->
-    <section class="card agenda-card">
+    <section v-if="!auth.isAdmin" class="card agenda-card">
       <div class="list-head">
         <h3>近期重要日程</h3>
         <span class="muted tiny">
@@ -317,7 +325,7 @@ function goCalendar(item: CalendarItem) {
     </section>
 
     <!-- 学生最关心的是马上要办的事：待办排在更新/推荐之前 -->
-    <section class="card">
+    <section v-if="!auth.isAdmin" class="card">
       <div class="list-head">
         <h3>我的待办</h3>
         <span class="muted tiny">{{ upcoming.length }} 项在办</span>
@@ -392,9 +400,9 @@ function goCalendar(item: CalendarItem) {
       </div>
     </section>
 
-    <RecommendPanel />
+    <RecommendPanel v-if="!auth.isAdmin" />
 
-    <div class="grid">
+    <div :class="['grid', { 'admin-grid': auth.isAdmin }]">
       <!-- 政策速览 -->
       <section class="card">
         <div class="list-head">
@@ -432,7 +440,7 @@ function goCalendar(item: CalendarItem) {
       </section>
 
       <!-- 我的计划 -->
-      <section class="card">
+      <section v-if="!auth.isAdmin" class="card">
         <div class="list-head">
           <h3>我的计划</h3>
           <span class="muted tiny">{{ plans.length ? `${plans.length} 份` : '' }}</span>
@@ -465,35 +473,6 @@ function goCalendar(item: CalendarItem) {
         </AutoScrollList>
         <p v-else class="empty">{{ loading ? '读取中…' : '还没有计划。' }}</p>
         <router-link class="more" to="/plans">去计划与任务 →</router-link>
-      </section>
-
-      <!-- 最近提问 -->
-      <section class="card">
-        <div class="list-head">
-          <h3>最近提问</h3>
-          <span class="muted tiny">{{ conversations.length ? `${conversations.length} 条` : '' }}</span>
-        </div>
-        <AutoScrollList v-if="conversations.length">
-          <div
-            v-for="conv in conversations"
-            :key="conv.id"
-            class="row"
-            role="button"
-            tabindex="0"
-            :title="`去「智能问答」继续 ${conv.title}`"
-            @click="go('/ask')"
-            @keydown.enter="go('/ask')"
-            @keydown.space.prevent="go('/ask')"
-          >
-            <div class="grow">
-              <div class="item-title">{{ conv.title }}</div>
-              <div class="muted tiny">{{ formatTime(conv.created_at) }}</div>
-            </div>
-            <span class="row-arrow" aria-hidden="true">→</span>
-          </div>
-        </AutoScrollList>
-        <p v-else class="empty">{{ loading ? '读取中…' : '还没有提问记录。' }}</p>
-        <router-link class="more" to="/ask">去智能问答 →</router-link>
       </section>
 
     </div>
@@ -843,5 +822,10 @@ function goCalendar(item: CalendarItem) {
 .plan-hint {
   font-size: 11px;
   color: var(--c-unknown);
+}
+
+/* 管理员工作台未隐藏的「政策速览」单独占满一行，避免右侧留下半屏空卡位。 */
+.admin-grid {
+  grid-template-columns: 1fr;
 }
 </style>

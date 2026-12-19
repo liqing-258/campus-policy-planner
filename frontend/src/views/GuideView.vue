@@ -191,17 +191,18 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
       >
         <span class="category-icon"><GuideIcon :name="category.id" :size="24" /></span>
         <span class="category-body">
-          <strong>{{ category.label }}</strong>
+          <strong class="category-title">
+            {{ category.label }}
+            <span class="category-count">{{ category.available_count }}项</span>
+            <span
+              v-if="category.item_count > category.available_count"
+              class="category-count-extra"
+            >· 编目 {{ category.item_count }}</span>
+          </strong>
           <small>{{ category.description }}</small>
         </span>
         <span class="category-foot">
           <span v-if="category.empty" class="tag unknown">暂无政策</span>
-          <span v-else class="tag plain">
-            {{ category.available_count }} 项
-            <template v-if="category.item_count > category.available_count">
-              / 编目 {{ category.item_count }}
-            </template>
-          </span>
           <span class="arrow" aria-hidden="true">→</span>
         </span>
         <small v-if="category.note" class="category-note">{{ category.note }}</small>
@@ -470,6 +471,27 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 .category-body strong {
   font-size: 14px;
   color: var(--c-text);
+}
+
+.category-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.category-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+
+.category-count-extra {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--c-dim);
+  white-space: nowrap;
 }
 
 .category-body small {

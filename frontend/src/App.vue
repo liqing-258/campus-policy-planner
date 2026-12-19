@@ -125,6 +125,8 @@ const navGroups = computed(() => {
         { to: '/rules', label: '规则管理', icon: '⚙' },
       ],
     })
+    // R26：管理员不做学生画像、资格匹配、计划与任务；从导航移除这两个学生入口。
+    groups[0].items = groups[0].items.filter((item) => item.to !== '/match' && item.to !== '/plans')
   }
   return groups
 })

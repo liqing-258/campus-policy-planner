@@ -26,10 +26,9 @@ import {
   api,
   type DraftData,
   type RecommendCard,
-  type RecommendConditionResult,
   type RecommendData,
 } from '../api/client'
-import { EFFECTIVE_LABEL, evidenceLabel, formatDate } from '../utils/format'
+import { formatDate } from '../utils/format'
 import { toConfirmPayload } from '../utils/plan'
 
 const router = useRouter()
@@ -63,6 +62,11 @@ onMounted(load)
 
 const summary = computed(() => data.value?.summary ?? null)
 
+/** R26：工作台不再铺开画像完整度提示；其余跨政策提示保留。 */
+const visibleNotices = computed(() =>
+  (data.value?.notices ?? []).filter((notice) => notice.code !== 'partial_profile'),
+)
+
 /** 筛选条的四个计数与后端 summary 同源，不在前端重数一遍 */
 const filters = computed(() => {
   const s = summary.value
@@ -77,15 +81,6 @@ const filters = computed(() => {
 const visible = computed(() =>
   (data.value?.items ?? []).filter((card) => filter.value === 'all' || card.status === filter.value),
 )
-
-/** 画像来源一句话。学生要能知道"这些推荐依据的是哪次提交的画像"。 */
-const profileLine = computed(() => {
-  const profile = data.value?.profile
-  if (!profile) return ''
-  if (profile.source === 'none') return '暂无画像记录'
-  const when = profile.submitted_at ? formatDate(profile.submitted_at) : '—'
-  return `依据 ${when} 的资格匹配画像（${profile.filled}/${profile.total} 项已填）`
-})
 
 function openDetail(card: RecommendCard) {
   const path = card.actions.detail.path
@@ -106,10 +101,6 @@ function goMatch(card: RecommendCard) {
 
 function goAsk(card: RecommendCard) {
   void router.push({ path: '/ask', query: { q: card.ask } })
-}
-
-function evidenceText(row: RecommendConditionResult) {
-  return `${evidenceLabel(row.evidence.page, row.evidence.section)} · 规则 ${row.rule_code}`
 }
 
 /**
@@ -175,7 +166,7 @@ async function confirmPlan() {
     <p v-if="planMsg" class="rec-planmsg">{{ planMsg }}</p>
 
     <p
-      v-for="notice in data?.notices ?? []"
+      v-for="notice in visibleNotices"
       :key="notice.code"
       :class="['rec-notice', notice.level]"
     >
@@ -193,72 +184,9 @@ async function confirmPlan() {
       </button>
     </div>
 
-    <div v-if="visible.length" class="rec-grid">
-      <article v-for="card in visible" :key="card.key" :class="['rec-card', card.status]">
-        <header class="rec-card-head">
-          <h4 :title="card.title">{{ card.title }}</h4>
-          <span :class="['tag', card.status]">{{ card.status_label }}</span>
-        </header>
-
-        <div class="rec-meta">
-          <span class="tag plain">{{ card.category_label }}</span>
-          <span
-            :class="['tag', card.document?.effective_status === 'active' ? 'met' : 'plain']"
-            :title="`政策有效状态：${EFFECTIVE_LABEL[card.document?.effective_status ?? 'unknown']}`"
-          >
-            {{ EFFECTIVE_LABEL[card.document?.effective_status ?? 'unknown'] }}
-          </span>
-          <span class="muted tiny rec-file" :title="card.document?.title ?? ''">
-            {{ card.document?.title ?? '未关联政策文件' }}
-            <template v-if="card.document?.academic_year"> · {{ card.document.academic_year }}</template>
-          </span>
-        </div>
-
-        <dl class="rec-fields">
-          <dt>适用对象</dt>
-          <dd :title="card.audience?.text ?? ''">
-            {{ card.audience?.text || '原文未单列适用对象' }}
-          </dd>
-
-          <dt>推荐理由</dt>
-          <dd class="reason">
-            {{ card.reason.text }}
-            <ul v-if="card.reason.highlights.length" class="rec-hl">
-              <li v-for="(line, index) in card.reason.highlights.slice(0, 3)" :key="index">
-                {{ line }}
-              </li>
-            </ul>
-          </dd>
-
-          <dt>主要申请条件</dt>
-          <dd :title="card.conditions_preview">
-            {{ card.conditions_preview || '原文未单列申请条件' }}
-            <span v-if="card.conditions_source === 'policy'" class="rec-src">（原文摘录，规则未复核）</span>
-          </dd>
-        </dl>
-
-        <p v-if="card.missing_labels.length" class="rec-missing">
-          还缺信息：{{ card.missing_labels.join('、') }}
-        </p>
-
-        <details v-if="card.conditions.length" class="rec-cond">
-          <summary>
-            逐条判定 · 符合 {{ card.condition_counts.met }}／{{ card.conditions.length }}
-            <span class="muted tiny">（点开看每条的比对值与原文出处）</span>
-          </summary>
-          <ul>
-            <li v-for="row in card.conditions" :key="row.rule_code">
-              <div class="rec-cond-head">
-                <span :class="['tag', row.status]">{{ row.status_label }}</span>
-                <span class="rec-cond-text">{{ row.rationale }}</span>
-              </div>
-              <div class="muted tiny">{{ evidenceText(row) }}</div>
-            </li>
-          </ul>
-        </details>
-
-        <p v-if="card.note" class="rec-note">{{ card.note }}</p>
-
+    <div v-if="visible.length" class="rec-list">
+      <article v-for="card in visible" :key="card.key" class="rec-row">
+        <h4 :title="card.title">{{ card.title }}</h4>
         <div class="rec-actions">
           <button
             class="btn btn-sm"
@@ -288,10 +216,6 @@ async function confirmPlan() {
             问 AI
           </button>
         </div>
-
-        <p v-if="!card.actions.match.available && card.actions.match.reason" class="rec-hint muted tiny">
-          {{ card.actions.match.reason }}
-        </p>
       </article>
     </div>
 
@@ -461,6 +385,51 @@ async function confirmPlan() {
   gap: var(--space-3);
   /* 卡片密度跟着容器宽度走：1440 视口三列，1024 两列，窄屏一列 */
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+/* R26：推荐只保留“政策名称 + 四个动作”的紧凑行，避免长理由把工作台铺成阅读页。 */
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rec-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
+}
+
+.rec-row h4 {
+  flex: 1;
+  min-width: 160px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rec-row .rec-actions {
+  flex: 0 1 auto;
+  align-items: center;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 720px) {
+  .rec-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .rec-row .rec-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 .rec-card {

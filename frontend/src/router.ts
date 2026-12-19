@@ -47,8 +47,8 @@ const router = createRouter({
       meta: { title: '事项详情' },
     },
     { path: '/ask', name: 'ask', component: AskView, meta: { title: '智能问答' } },
-    { path: '/match', name: 'match', component: MatchView, meta: { title: '资格匹配' } },
-    { path: '/plans', name: 'plans', component: PlansView, meta: { title: '计划与任务' } },
+    { path: '/match', name: 'match', component: MatchView, meta: { title: '资格匹配', studentOnly: true } },
+    { path: '/plans', name: 'plans', component: PlansView, meta: { title: '计划与任务', studentOnly: true } },
     // 校园日历（R14）：读的是 tasks 表本身，个人日程在 calendar_events
     { path: '/calendar', name: 'calendar', component: CalendarView, meta: { title: '校园日历' } },
     // 常用政策收藏（R17）：一张 user+target 关联表，四类目标实时 JOIN 展示
@@ -74,6 +74,16 @@ router.beforeEach((to) => {
       if (user && user.role !== 'admin') return { name: 'dashboard' }
     } catch {
       /* 解析失败就放行，交给后端 403 */
+    }
+  }
+  if (to.meta.studentOnly) {
+    // 管理员不做学生画像、资格匹配、计划与任务；入口隐藏之外，手输URL也回工作台。
+    try {
+      const raw = localStorage.getItem('zxx_user')
+      const user = raw ? JSON.parse(raw) : null
+      if (user && user.role === 'admin') return { name: 'dashboard' }
+    } catch {
+      /* 解析失败就放行，交给后端 */
     }
   }
   return true

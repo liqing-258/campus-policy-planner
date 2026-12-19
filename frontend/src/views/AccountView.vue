@@ -29,7 +29,10 @@ async function loadProfile() {
     profileErr.value = err instanceof Error ? err.message : '读取画像失败'
   }
 }
-onMounted(loadProfile)
+onMounted(() => {
+  // 管理员账号不承担学生画像功能；不要发无意义的画像请求。
+  if (!auth.isAdmin) void loadProfile()
+})
 
 async function saveName() {
   nameMsg.value = ''
@@ -85,7 +88,9 @@ async function saveProfile() {
     <div class="page-head">
       <div>
         <h2>个人资料与设置</h2>
-        <p class="muted small">管理显示名称、登录密码和可复用的学生画像。</p>
+        <p class="muted small">
+          {{ auth.isAdmin ? '管理显示名称与登录密码。' : '管理显示名称、登录密码和可复用的学生画像。' }}
+        </p>
       </div>
     </div>
 
@@ -111,7 +116,7 @@ async function saveProfile() {
       <p v-if="pwdErr" class="err-line">{{ pwdErr }}</p>
     </section>
 
-    <section class="card">
+    <section v-if="!auth.isAdmin" class="card">
       <h3>我的学生画像</h3>
       <p class="muted small">只用于下次在“资格匹配”里复用；留空的字段会作为缺少信息处理，不会被当成“不符合”。不存在自动提交或资格认定。</p>
       <ProfileFields v-model="profileForm" />

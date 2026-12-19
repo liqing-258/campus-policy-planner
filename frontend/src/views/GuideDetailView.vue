@@ -6,18 +6,13 @@
  * 后端只做了两件事：按章节取、去掉页眉页脚与 PDF 硬换行。这里不再做二次改写——
  * 一旦在这一层"润色"，用户看到的就不再是政策，而是我们对政策的转述。
  *
- * 三个操作都不是新能力，只是把既有入口接上：
- * - 智能问答：带 `?q=`，预填一条与该事项有关的问题（不自动发送）；
- * - 资格匹配：带 `?document_id=`，跳过去时已选好这份文件；
- * - 事务计划：调既有的 `/plans/draft` 生成草稿，确认仍走 `/plans/{id}/confirm`。
- *   草稿在确认前只存在于响应里（plan 行已写库、任务未写），这与计划页的口径一致。
+ * R26：按用户要求移除侧栏「下一步」整块；页面只留政策原文、出处、纠错、收藏和同类事项。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ApiError,
   api,
-  type DraftData,
   type GuideBlock,
   type GuideDetail,
 } from '../api/client'
@@ -34,12 +29,6 @@ const loading = ref(true)
 const error = ref('')
 // R16 纠错反馈：指南事项正文有误时上报（不改内容，只记反馈）
 const correctionOpen = ref(false)
-
-const draft = ref<DraftData | null>(null)
-const drafting = ref(false)
-const confirming = ref(false)
-const draftError = ref('')
-const confirmedId = ref('')
 
 const itemKey = computed(() => String(route.params.key ?? ''))
 
@@ -82,9 +71,6 @@ function statusTone(status: string): string {
 async function load() {
   loading.value = true
   error.value = ''
-  draft.value = null
-  draftError.value = ''
-  confirmedId.value = ''
   try {
     detail.value = await api.get<GuideDetail>(`/guides/items/${itemKey.value}`)
   } catch (err) {
@@ -97,84 +83,9 @@ async function load() {
   }
 }
 
-// ---------- 三个动作 ----------
-function goAsk() {
-  const question = detail.value?.actions.ask.question
-  if (!question) return
-  void router.push({ path: '/ask', query: { q: question } })
-}
-
-function goMatch() {
-  const target = detail.value?.actions.match
-  if (!target?.available || !target.document_id) return
-  void router.push({ path: '/match', query: { document_id: target.document_id } })
-}
-
 function openPolicy() {
   if (!document.value) return
   void router.push({ path: '/library', query: { doc: document.value.id } })
-}
-
-async function makeDraft() {
-  const target = detail.value?.actions.plan
-  if (!target?.available || !target.document_id) return
-  drafting.value = true
-  draftError.value = ''
-  try {
-    draft.value = await api.post<DraftData>('/plans/draft', {
-      document_id: target.document_id,
-    })
-  } catch (err) {
-    draftError.value = err instanceof ApiError
-      ? `${err.code} · ${err.message}`
-      : (err instanceof Error ? err.message : '生成计划失败')
-  } finally {
-    drafting.value = false
-  }
-}
-
-/** 手动改日期时把来源标成 manual：任务落库后要能说清"这个日期是谁给的"。 */
-function onDueChange(index: number, value: string) {
-  if (!draft.value) return
-  const task = draft.value.tasks[index]
-  task.due_at = value || null
-  task.due_source = value ? 'manual' : null
-}
-
-async function confirmDraft() {
-  if (!draft.value) return
-  confirming.value = true
-  draftError.value = ''
-  try {
-    const payload = {
-      title: draft.value.title,
-      tasks: draft.value.tasks.map((task) => ({
-        temp_id: task.temp_id,
-        title: task.title,
-        description: task.description,
-        priority: task.priority,
-        due_at: task.due_at,
-        required_materials: task.required_materials,
-        dependency_ids: task.dependency_ids,
-        source_rule_code: task.source_rule_code,
-        due_source: task.due_source,
-        note: task.note,
-        needs_human_confirmation: task.needs_human_confirmation,
-      })),
-    }
-    const plan = await api.post<{ plan_id: string; task_count: number }>(
-      `/plans/${draft.value.plan_id}/confirm`,
-      payload,
-    )
-    confirmedId.value = plan.plan_id
-    draft.value = null
-  } catch (err) {
-    draftError.value = err instanceof ApiError
-      ? `${err.code} · ${err.message}`
-      : (err instanceof Error ? err.message : '确认失败')
-  } finally {
-    confirming.value = false
-  }
 }
 
 function openRelated(key: string) {
@@ -305,81 +216,6 @@ watch(itemKey, load)
         </div>
 
         <aside class="side-col">
-          <section class="card action-card">
-            <h3>下一步</h3>
-
-            <button class="btn" @click="goAsk">前往智能问答</button>
-            <p class="muted tiny">将带入问题：{{ detail.actions.ask.question }}</p>
-
-            <button
-              class="btn btn-ghost"
-              :disabled="!detail.actions.match.available"
-              @click="goMatch"
-            >
-              进行资格匹配
-            </button>
-            <p v-if="!detail.actions.match.available" class="muted tiny">
-              {{ detail.actions.match.reason }}
-            </p>
-            <p v-else class="muted tiny">
-              将带上这份文件（{{ detail.actions.match.approved_condition_rules }} 条已复核条件）。
-            </p>
-
-            <button
-              class="btn btn-ghost"
-              :disabled="!detail.actions.plan.available || drafting"
-              @click="makeDraft"
-            >
-              {{ drafting ? '生成中…' : '加入事务计划' }}
-            </button>
-            <p v-if="!detail.actions.plan.available" class="muted tiny">
-              {{ detail.actions.plan.reason }}
-            </p>
-            <p v-else class="muted tiny">
-              先出草稿，确认后才写入任务中心——不会悄悄给你加一堆待办。
-            </p>
-
-            <p v-if="confirmedId" class="ok-line">
-              计划已确认，任务已写入任务中心。
-              <router-link class="link" to="/plans">去查看 →</router-link>
-            </p>
-          </section>
-
-          <!-- 计划草稿：可改标题 / 优先级 / 截止日期，确认前不落任务表 -->
-          <section v-if="draft" class="card action-card draft-card">
-            <h3>计划草稿</h3>
-            <p class="muted tiny">{{ draft.note }}</p>
-            <div class="draft-list">
-              <div v-for="(task, index) in draft.tasks" :key="task.temp_id" class="draft-item">
-                <input v-model="task.title" type="text" maxlength="100" aria-label="任务标题" />
-                <div class="draft-row">
-                  <select v-model="task.priority" aria-label="优先级">
-                    <option value="P0">P0 紧急</option>
-                    <option value="P1">P1 重要</option>
-                    <option value="P2">P2 一般</option>
-                  </select>
-                  <input
-                    :value="task.due_at ? task.due_at.slice(0, 10) : ''"
-                    type="date"
-                    aria-label="截止日期"
-                    @change="onDueChange(index, ($event.target as HTMLInputElement).value)"
-                  />
-                </div>
-                <p v-if="task.note" class="muted tiny">{{ task.note }}</p>
-              </div>
-            </div>
-            <p v-if="draftError" class="err-line">{{ draftError }}</p>
-            <div class="draft-actions">
-              <button class="btn" :disabled="confirming" @click="confirmDraft">
-                {{ confirming ? '确认中…' : `确认并写入（${draft.tasks.length} 项）` }}
-              </button>
-              <button class="btn btn-ghost" :disabled="confirming" @click="draft = null">
-                放弃草稿
-              </button>
-            </div>
-          </section>
-          <p v-else-if="draftError" class="err-line">{{ draftError }}</p>
-
           <section v-if="detail.related.length" class="card action-card">
             <h3>同类事项</h3>
             <button
