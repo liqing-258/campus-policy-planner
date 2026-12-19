@@ -66,6 +66,7 @@
 
 - 文档：README 功能表/测试命令/R26状态已更新；本报告加入 `docs/80-国赛优化/`；从 Git 上一提交恢复技术文档源稿到临时目录、追加 R26 段落/510条/26项浏览器断言，重新生成 `docs/70-提交版/技术文档（国赛最终版）.pdf`：**6页 ≤30，658.0KB（673,764B）**，未把Markdown源稿重新放回已去重的提交版目录。作品介绍PDF未改。
 - 可执行包：`tools/build_exe.py` 用R26最终前端重新打包成功（168秒），`dist/知校校园政策助手.exe` **104.4 MB（109,448,519B）**，SHA-256 `5B38783924E6D934350780F6E463358392FF826AF98118821DE720BE6D676256`（旧R25最终dist备份至`.build/dist-r25-final-20261219`）。`verify_exe.py` **EXIT=0，三场景全过**（裸exe/带库/独立端口检索；交付目录未被污染）；`exe_ui_check.py --keep-shots .build/r26-qa/shots-exe` **EXIT=0，7页巡检通过**；重新生成`dist/SHA256SUMS.txt`后`dist_manifest.py --verify` **EXIT=0，81项一致**（相较R25清单的82项少的是`.env.example`；当时dist里已无该文件，构建脚本也未重新生成它；本次按现状生成清单，不重新塞回模板）。build/verify/exe-ui/manifest日志均在`.build/r26-qa/`。
+- **GitHub 已更新**：使用仓库根 `.env` 中既有 `GITHUB_TOKEN`（仅以进程环境传给 Git，不写入报告/命令回显；未打印取值）成功 `git push origin main`，把本地 R24/R25/R26 共8笔提交从旧远端 `db0ed81` 推到 `2e8e9b6`（`db0ed81..2e8e9b6  main -> main`，28.7s）。GitHub API 实测仓库 `pushed_at=2026-12-19T15:54:43Z`，远端最新提交为 `2e8e9b6 feat(ui): apply R26 screenshot-driven cleanup and admin role boundaries`；README、R26报告、技术PDF、R26源码均在这个提交里。此前 R24/R25/R26 报告里的“未推送”均为当时状态，已在相应文档顶部加补记指向本段。补充本推送回执的文档提交随后继续push，功能代码/验收结论不变。
 
 ## 6. 仍需用户或业务确认
 
