@@ -71,3 +71,4 @@
 - `tools/build_exe.py` 181s完成，R27最终前端打进包：`dist/知校校园政策助手.exe` **104.4MB（109,448,258B）**，SHA-256 `66EC0BC5C6CE2A258817D5DBFB9848721A2490ACAEBB564948DFFA9329BD7539`（旧R26最终dist备份至`.build/dist-r26-final-20261220`）。
 - `tools/verify_exe.py` **EXIT=0，三场景全过**（裸exe/带库/起服务检索；交付目录前后逐项一致未被污染）；`tools/exe_ui_check.py --keep-shots .build/r27-qa/shots-exe` **EXIT=0，七页巡检通过**（含欢迎页新文案、全站七页无溢出）；重新生成`dist/SHA256SUMS.txt`后 `tools/dist_manifest.py --verify` **EXIT=0，81项一致**。
 - 日志：`.build/r27-qa/build-exe.log`、`verify-exe.log`、`exe-ui.log`、`manifest-write.log`、`manifest-verify.log`。
+- **GitHub 已更新**：使用 `.env` 既有 `GITHUB_TOKEN`（仅经进程环境传给 Git，未打印、未写入仓库）向 `origin/main` 成功推送 R27 功能/文档提交：`89a43b4..75f7b1e main -> main`（EXIT=0，6.8s）；GitHub API 核对远端 HEAD=`75f7b1ed240e9408dfc4086ee9287f6d0eb1cfc1`，标题 `feat(ui): apply R27 screenshot polish and redesign brand/icons`。该提交包含本报告、README、技术PDF、新Logo/图标组件、R27测试脚本、全部前端改动。随后补记本回执的文档提交继续推送。
