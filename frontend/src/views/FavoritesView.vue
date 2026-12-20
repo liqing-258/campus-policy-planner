@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import { api, type FavoriteItem, type FavoriteList, type FavoriteTarget } from '../api/client'
 import { useFavoriteStore } from '../stores/favorites'
 import { EFFECTIVE_LABEL, FAVORITE_TARGET_LABEL, formatTime, truncate } from '../utils/format'
+import UiIcon from '../components/UiIcon.vue'
 
 const router = useRouter()
 const fav = useFavoriteStore()
@@ -25,10 +26,10 @@ const activeType = ref<'' | FavoriteTarget>('')
 const keyword = ref('')
 
 const TYPE_ICONS: Record<string, string> = {
-  document: '▣',
-  guide: '▦',
-  qa: '?',
-  plan: '☑',
+  document: 'library',
+  guide: 'guide',
+  qa: 'ask',
+  plan: 'plans',
 }
 
 const typeChips = computed(() => [
@@ -186,7 +187,7 @@ onMounted(async () => {
       <div v-else class="fav-list">
         <article v-for="item in items" :key="item.id" class="fav-card">
           <div class="fav-icon" :class="`t-${item.target_type}`">
-            {{ TYPE_ICONS[item.target_type] ?? '·' }}
+            <UiIcon :name="TYPE_ICONS[item.target_type] ?? 'star'" :size="20" />
           </div>
 
           <div class="fav-body">
@@ -346,8 +347,6 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
   background: var(--c-primary-weak);
   color: var(--c-primary);
 }

@@ -125,10 +125,7 @@ function onMaskClick(event: MouseEvent) {
         </span>
       </h1>
 
-      <p class="tagline">
-        把散在文件里的规定，变成你能照着走完的步骤——
-        <b>找到依据 · 判断条件 · 生成计划 · 跟踪进度</b>
-      </p>
+      <p class="tagline"><b>你的校园政策理解助手</b></p>
 
       <button class="start" type="button" @click="open">
         <span>开启系统</span>
@@ -141,11 +138,8 @@ function onMaskClick(event: MouseEvent) {
         已登录 · <button class="link tiny" type="button" @click="panelOpen = true">换个账号登录</button>
       </p>
 
-      <p v-if="health" class="scale">
-        已收录 <b>{{ health.document_count }}</b> 份示例政策
-      </p>
-      <p v-else-if="healthError" class="scale dim">服务暂时未连接，仍可尝试开启系统</p>
-      <p v-else class="scale dim">正在读取知识库规模…</p>
+      <p v-if="healthError" class="scale dim">服务暂时未连接，仍可尝试开启系统</p>
+      <p v-else-if="!health" class="scale dim">正在连接服务…</p>
     </main>
 
     <footer class="foot dim tiny">
@@ -270,15 +264,16 @@ function onMaskClick(event: MouseEvent) {
 
 .tagline {
   margin: 0;
-  font-size: 14px;
-  line-height: 2;
+  font-size: 17px;
+  line-height: 1.8;
+  letter-spacing: 0.3px;
   color: var(--c-text-2);
   max-width: 520px;
 }
 
 .tagline b {
   color: var(--c-text);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .start {

@@ -145,19 +145,21 @@ onMounted(loadPlans)
         <h2>计划与任务</h2>
         <p class="muted small">计划由匹配结果生成，确认后才保存；在这里安排步骤、截止时间和完成进度。</p>
       </div>
-      <select v-model="statusFilter" class="select" @change="loadPlans">
-        <option value="">全部计划</option>
-        <option value="draft">草稿</option>
-        <option value="confirmed">已确认</option>
-        <option value="archived">已归档</option>
-      </select>
     </header>
 
     <p v-if="error" class="err-line">{{ error }}</p>
 
     <div class="layout">
       <section class="card list-card">
-        <h3>计划（{{ planTotal }}）</h3>
+        <div class="plan-list-head">
+          <h3>计划（{{ planTotal }}）</h3>
+          <select v-model="statusFilter" class="select plan-filter" aria-label="按计划状态筛选" @change="loadPlans">
+            <option value="">全部计划</option>
+            <option value="draft">草稿</option>
+            <option value="confirmed">已确认</option>
+            <option value="archived">已归档</option>
+          </select>
+        </div>
         <p v-if="loading" class="muted small">加载中…</p>
         <p v-else-if="!plans.length" class="muted small">
           <template v-if="statusFilter">当前筛选下没有计划，可以切换回“全部计划”。</template>
@@ -279,6 +281,26 @@ onMounted(loadPlans)
 
 .small {
   font-size: 12px;
+}
+
+.plan-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-bottom: var(--space-3);
+}
+
+.plan-list-head h3 {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.plan-filter {
+  min-height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 12.5px;
 }
 
 .tiny {

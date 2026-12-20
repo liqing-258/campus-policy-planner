@@ -59,15 +59,11 @@ import {
   type FeedbackReason,
   type Paged,
   type RefusalData,
-  type Workflow,
 } from '../api/client'
 import {
   FEEDBACK_REASON_LABEL,
-  RUN_OUTCOME_LABEL,
-  EFFECTIVE_LABEL,
   evidenceLabel,
   formatTime,
-  nodeStatus,
 } from '../utils/format'
 import { fromServerMessage, useQAStore, type QAMessage } from '../stores/qa'
 import FavoriteButton from '../components/FavoriteButton.vue'
@@ -113,6 +109,8 @@ const historyOpen = ref(true)
 const focusOpen = ref(false)
 const inputRef = ref<HTMLTextAreaElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
+/** R27：本轮提问气泡；回答完成后以此为首屏锚点，而不是把答案滚到窗口最底下。 */
+const questionBubble = ref<HTMLElement | null>(null)
 
 // ---------- 反馈 ----------
 const ratingFor = ref('')
@@ -285,7 +283,7 @@ async function ask(text?: string) {
     qa.writeNow()
     await loadConversations()
     await nextTick()
-    scroller.value?.scrollTo({ top: scroller.value.scrollHeight, behavior: 'smooth' })
+    scrollToTurnStart()
   }
 }
 
@@ -374,6 +372,21 @@ function scrollToEnd() {
   scroller.value?.scrollTo({ top: scroller.value.scrollHeight })
 }
 
+/** 把本轮问题对齐到对话区顶部，让回答从第一行开始读（R27）。 */
+function scrollToTurnStart() {
+  const root = scroller.value
+  const anchor = questionBubble.value
+  if (!root || !anchor) {
+    scrollToEnd()
+    return
+  }
+  const anchorTop = anchor.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+  const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? 'auto'
+    : 'smooth'
+  root.scrollTo({ top: Math.max(0, anchorTop - 4), behavior })
+}
+
 /**
  * 新建对话：清缓存、清这一轮的渲染态，回到欢迎区。
  * **这是唯一允许清空 store 的入口**——卸载时绝不调它。
@@ -419,14 +432,6 @@ const historyTurns = computed<QAMessage[]>(() => {
   if (end > 0 && list[end - 1].role === 'user') end -= 1
   return list.slice(0, end)
 })
-
-// ---------- 结果汇总 ----------
-/** 四条分支都可能带轨迹（包括拒答与降级），统一取一次 */
-const workflow = computed<Workflow | null>(() => answer.value?.workflow
-  ?? refusal.value?.workflow
-  ?? degraded.value?.workflow
-  ?? citationRejected.value?.workflow
-  ?? null)
 
 const conflicts = computed(() => answer.value?.conflicts
   ?? refusal.value?.conflicts
@@ -772,7 +777,7 @@ onBeforeUnmount(() => {
           </template>
 
           <!-- 这一轮问的问题 -->
-          <div v-if="askedQuestion && !firstVisit" class="turn-user">
+          <div v-if="askedQuestion && !firstVisit" ref="questionBubble" class="turn-user">
             <p>{{ askedQuestion }}</p>
           </div>
 
@@ -908,83 +913,6 @@ onBeforeUnmount(() => {
                 <button class="link" @click="goAction(action.action)">{{ action.label }}</button>
               </template>
             </p>
-          </section>
-
-          <!-- ============ 节点轨迹（可折叠，R8 起只留一行） ============ -->
-          <!--
-            R8：原来展开是「6 张节点卡片网格」+「6 条摘要列表」+「一段说明」，
-            同一件事说三遍，占掉半屏。用户的原话是"简约显示即可（甚至可以不显示）"。
-            现在展开只有一行：节点名 + 状态 + 耗时，每个节点带 title（悬停看它的 summary）。
-            没删掉诊断能力——链路的每个节点、耗时、成败仍然一字不少，只是不再各占一张卡。
-          -->
-          <details v-if="workflow" class="trace-box">
-            <summary>
-              <span class="trace-title">检索与校验详情（可选）</span>
-              <!-- R18 横向步骤条：六个节点一眼看全，状态色区分完成/跳过/失败 -->
-              <span class="trace-steps">
-                <span
-                  v-for="node in workflow.nodes"
-                  :key="node.node"
-                  :title="`${node.label}：${nodeStatus(node.status).label}${node.status !== 'skipped' ? ' · ' + node.ms + 'ms' : ''}`"
-                  :class="['trace-step', nodeStatus(node.status).tone]"
-                >
-                  <i class="trace-dot" />
-                  {{ node.label }}
-                </span>
-              </span>
-              <span class="trace-meta">
-                {{ workflow.executed_count }}/{{ workflow.node_count }} 节点 · {{ workflow.total_ms }}ms
-                <template v-if="workflow.model_calls > 0"> · 模型调用 {{ workflow.model_calls }} 次</template>
-              </span>
-            </summary>
-            <p class="trace-line mono">
-              <template v-for="(node, i) in workflow.nodes" :key="node.node">
-                <span v-if="i > 0" class="trace-sep">·</span>
-                <span :title="node.summary" :class="['trace-item', nodeStatus(node.status).tone]">
-                  {{ node.label }} {{ nodeStatus(node.status).label }}<template
-                    v-if="node.status !== 'skipped'"
-                  > {{ node.ms }}ms</template>
-                </span>
-              </template>
-            </p>
-          </details>
-
-          <!-- ============ 版本冲突（T-12） ============ -->
-          <section v-if="shownConflicts.length" class="bot-warn">
-            <div class="warn-head">
-              <span class="kicker warn">同一政策存在多个版本</span>
-              <span class="tag unknown">请核对后再采信</span>
-            </div>
-            <div v-for="conflict in shownConflicts" :key="conflict.topic" class="conflict">
-              <p class="muted small">{{ conflict.hint }}</p>
-              <table class="conflict-table">
-                <thead>
-                  <tr>
-                    <th>文件</th>
-                    <th>年份</th>
-                    <th>发布日期</th>
-                    <th>有效状态</th>
-                    <th>本次引用</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="doc in conflict.documents"
-                    :key="doc.document_id"
-                    :class="{ newest: doc.document_id === conflict.newest_document_id }"
-                  >
-                    <td>
-                      {{ doc.title }}
-                      <span v-if="doc.document_id === conflict.newest_document_id" class="tag unknown">文件名年份较新</span>
-                    </td>
-                    <td class="mono">{{ doc.year ?? '未标注' }}</td>
-                    <td class="mono">{{ doc.published_at ?? '未标注' }}</td>
-                    <td>{{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}</td>
-                    <td class="mono">{{ conflict.cited_indexes.length ? '已引用' : '未引用' }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
           </section>
 
           <!-- ============ 疑似注入（T-11） ============ -->

@@ -16,7 +16,6 @@ import {
   api,
   type DraftData,
   type DocumentRow,
-  type DocumentVersions,
   type MatchData,
   type MatchItem,
   type MatchStatus,
@@ -26,7 +25,6 @@ import {
 import {
   MATCH_LABEL,
   MATCH_TONE,
-  RULE_STATE,
   RULE_TYPE_LABEL,
   UNKNOWN_REASON_LABEL,
   evidenceLabel,
@@ -158,7 +156,7 @@ const fields: Field[] = [
   {
     key: 'rank_percent',
     label: '专业排名百分比',
-    hint: '0–100，越小越靠前',
+    hint: '0–100',
     type: 'number',
     group: 'ranking',
     min: 0,
@@ -540,23 +538,6 @@ const grouped = computed(() => {
 })
 
 const currentDoc = computed(() => documents.value.find((d) => d.id === match.documentId))
-/** 当前文件的准备度；空对象表示文档还没加载完。 */
-const currentSummary = computed(() => currentDoc.value?.rule_summary ?? null)
-/** 只有「已具备匹配条件」才让按钮可点；其余状态展示的是原因，不是报错。 */
-const canMatch = computed(() => currentSummary.value?.state === 'ready')
-
-/* R15：选中的文件若存在多个版本，开跑前提醒核对（结果里也会带 version_note）。
-   提醒不替用户选版本——哪版有效只有管理员的标注说了算。 */
-const selectVersions = ref<DocumentVersions | null>(null)
-watch(documentId, async (id) => {
-  selectVersions.value = null
-  if (!id) return
-  try {
-    selectVersions.value = await api.get<DocumentVersions>(`/documents/${id}/versions`)
-  } catch {
-    selectVersions.value = null
-  }
-}, { immediate: true })
 const groups = computed(() =>
   match.documentId ? groupsByDoc.value[match.documentId] ?? [] : [],
 )
@@ -669,39 +650,7 @@ watch(
           </select>
         </label>
       </div>
-      <p v-if="groups.length" class="muted tiny">建议选择你申请的奖项，避免把不同奖项的条件混在一起判断。</p>
-      <!-- R20：选中文件后先给结论，再让用户填表。
-           之前这里的判断只有"有 0 条已复核条件"一种说法，而 0 条背后有五种处境；
-           现在按状态说清是哪一种，以及下一步该谁做什么。 -->
-      <div v-if="currentDoc && currentSummary" class="rule-state" :class="`tone-${RULE_STATE[currentSummary.state]?.tone ?? 'plain'}`">
-        <div class="rule-state-head">
-          <span :class="['tag', RULE_STATE[currentSummary.state]?.tone ?? 'plain']">
-            {{ RULE_STATE[currentSummary.state]?.label ?? currentSummary.state }}
-          </span>
-        </div>
-        <p class="rule-state-hint">{{ RULE_STATE[currentSummary.state]?.hint }}</p>
-        <p v-if="currentSummary.state === 'not_applicable' && currentSummary.applicability_note" class="muted tiny">
-          判定理由：{{ currentSummary.applicability_note }}
-        </p>
-        <p v-if="currentSummary.state === 'extract_failed' && currentSummary.last_attempt_message" class="err-line tiny">
-          {{ currentSummary.last_attempt_message }}
-        </p>
-        <p v-if="currentSummary.state === 'no_conditions'" class="muted tiny">
-          抽取已完成但没抽到可判定的条件（上次 {{ currentSummary.last_attempt_at ? formatDate(currentSummary.last_attempt_at) : '—' }}）。
-          这不等于"没有条件"——也可能是模型拿不准没抽，需管理员确认。
-        </p>
-        <!-- 数据与标签冲突时要明说：匹配是真的会跑，不能按"不适用"糊过去 -->
-        <p v-if="currentSummary.conflict" class="err-line tiny">
-          该文件已标记「不适用于资格匹配」，但仍有 {{ currentSummary.approved_conditions }} 条已复核资格条件，
-          两者矛盾——请管理员在「规则管理」里修正标记。
-        </p>
-        <p v-if="!canMatch" class="muted tiny">
-          仍可填写画像并点「开始匹配」，系统会返回这份文件当前的准备情况（而不是空白结果）。
-        </p>
-      </div>
-
       <h3 class="sub">我的画像</h3>
-      <p class="muted tiny">全部选填。未填写只会被当作“缺少信息”，不会被判为“不符合”。</p>
       <div class="saved-profile-row">
         <button class="btn btn-sm btn-ghost" type="button" @click="loadSavedProfile(true)">载入已保存画像</button>
         <button class="btn btn-sm btn-ghost" type="button" :disabled="savingProfile" @click="saveProfileNow">{{ savingProfile ? '保存中…' : '保存当前画像' }}</button>
@@ -714,7 +663,7 @@ watch(
           <span class="fill-fill" :style="{ width: `${Math.round((filledCount / fields.length) * 100)}%` }" />
         </span>
         <span class="muted tiny">
-          已填写 {{ filledCount }} / {{ fields.length }} 项<template v-if="fields.length - filledCount">，还有 {{ fields.length - filledCount }} 项未填</template>
+          已填写 {{ filledCount }} / {{ fields.length }} 项
         </span>
       </div>
       <div v-for="g in fieldsByGroup" :key="g.id" class="field-group">
@@ -779,10 +728,6 @@ watch(
           {{ matching ? '比对中…' : '开始匹配' }}
         </button>
       </div>
-      <p v-if="selectVersions && selectVersions.count > 1" class="version-pre-warn">
-        该政策在知识库有 {{ selectVersions.count }} 个版本，效力未核实，请先确认适用版本——
-        <router-link :to="`/library?doc=${selectVersions.document_id}`">查看版本列表</router-link>
-      </p>
     </section>
 
     <p v-if="error" class="err-line">{{ error }}</p>
@@ -976,11 +921,13 @@ watch(
   display: flex;
   gap: var(--space-3);
   flex-wrap: wrap;
+  max-width: 860px;
 }
 
 .grow {
   flex: 1;
   min-width: 240px;
+  max-width: 620px;
 }
 
 .award {

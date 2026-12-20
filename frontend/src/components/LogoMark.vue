@@ -1,31 +1,16 @@
 <script setup lang="ts">
 /**
- * 系统 logo。
+ * 知校品牌标识（R27 重新设计）。
  *
- * ## 图形在说什么
+ * 从“校门 + 册子”的写实组合，改为更轻、更有方向感的「书页 + 启明星」：
+ * - 下方两片扬起的白色书页，是正在被读懂的政策原文；
+ * - 上方一颗暖金色四芒星，是从原文中找到的那一点答案/方向——
+ *   也是“知”的落点与“规划”的起点；
+ * - 青碧渐变底板保留系统识别色，右上角加一层极淡的弧形柔光，避免旧版
+ *   方框里塞满直线、缩到30px时显闷的问题。
  *
- * 「知校」这两个字里，"校"是场景、"知"是动作。但一个学位帽太泛（满大街都是），
- * 一栋教学楼又太具体（看不出是"政策理解"）。所以取的是**门**：
- *
- * - 外框是校门/门牌，顶部一道弧是门楣——「进校门才谈得上有校规」；
- * - 门内是一本摊开的册子，两页中间有书脊——「规定写在文件里」；
- * - 册子上方一颗小点，是"读明白"的落点，也是整枚图形的视觉焦点。
- *
- * 三者叠起来正好是系统的动作链：**进校门 → 翻开文件 → 读明白**。
- * 全程只用几何形状，不用汉字——汉字版（现在顶栏那个"知"字块）在 16px 下
- * 会糊成一团，而且和旁边"知校"两个字重复。
- *
- * ## 为什么用 SVG 而不是位图
- *
- * 同一枚图形要出现在 22px（顶栏）、34px（落地页）、44px（登录小窗）三个尺寸，
- * 位图要么备三套、要么在高分屏上发虚。SVG 的 `currentColor` 还让它可以
- * 跟着父级文字色变（顶栏深字、登录小窗白字）。
- *
- * ## 渐变 id 必须唯一
- *
- * 页面上同时可能出现多枚（顶栏 + 面板 + 落地页）。SVG 的 `<defs>` 是**全局 id 空间**，
- * 两枚图形写同一个 `id="lg"` 时，后插入的会覆盖前面的引用，表现为"某个尺寸的
- * 渐变突然变成纯色"。这里用 `useId()` 生成唯一 id。
+ * 全部使用 SVG，currentColor 仍让无底板模式能跟随所在文字色。
+ * 多枚图形同屏时用 useId() 保证渐变 id 唯一，避免互相覆盖。
  */
 import { computed, useId } from 'vue'
 
@@ -39,68 +24,57 @@ const props = withDefaults(
   { size: 28, plate: true },
 )
 
-/** Vue 3.5+ 的 useId；老版本没有就退化成随机串，只是为了让 id 不撞 */
 const uid =
   typeof useId === 'function'
     ? useId()
     : `lg${Math.random().toString(36).slice(2, 8)}`
 
-const gradId = computed(() => `logo-grad-${uid}`)
-const softId = computed(() => `logo-soft-${uid}`)
+const plateId = computed(() => `logo-plate-${uid}`)
+const glowId = computed(() => `logo-glow-${uid}`)
+const starId = computed(() => `logo-star-${uid}`)
+const ink = computed(() => (props.plate ? '#ffffff' : 'var(--c-primary)'))
+const spine = computed(() => (props.plate ? '#087e73' : 'var(--c-surface)'))
+const star = computed(() => (props.plate ? `url(#${starId.value})` : 'var(--c-primary)'))
 </script>
 
 <template>
   <span class="logo-mark" :class="{ plate }" :style="{ width: `${size}px`, height: `${size}px` }">
-    <svg viewBox="0 0 48 48" role="img" aria-label="知校" focusable="false">
+    <svg viewBox="0 0 48 48" role="img" aria-label="知校 · 你的校园政策理解助手" focusable="false">
       <defs>
-        <linearGradient :id="gradId" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#16b39b" />
-          <stop offset="100%" stop-color="#06635a" />
+        <linearGradient :id="plateId" x1="4" y1="2" x2="43" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#16b6a0" />
+          <stop offset="52%" stop-color="#0b9385" />
+          <stop offset="100%" stop-color="#08635c" />
         </linearGradient>
-        <linearGradient :id="softId" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+        <radialGradient :id="glowId" cx="0" cy="0" r="1" gradientTransform="translate(39 8) rotate(132) scale(23)">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32" />
           <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient :id="starId" x1="17" y1="8" x2="31" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#fffbe8" />
+          <stop offset="100%" stop-color="#ffd67d" />
         </linearGradient>
       </defs>
 
       <template v-if="plate">
-        <!-- 底板：圆角方 + 顶部一层极淡高光，让图形在浅底上也立得住 -->
-        <rect x="0" y="0" width="48" height="48" rx="13" :fill="`url(#${gradId})`" />
-        <rect x="0" y="0" width="48" height="24" rx="13" :fill="`url(#${softId})`" />
+        <rect x="0" y="0" width="48" height="48" rx="14" :fill="`url(#${plateId})`" />
+        <rect x="0" y="0" width="48" height="48" rx="14" :fill="`url(#${glowId})`" />
+        <rect x="0.65" y="0.65" width="46.7" height="46.7" rx="13.4" fill="none" stroke="#ffffff" stroke-opacity="0.16" />
       </template>
 
-      <!-- 门楣：一道上凸的弧，代表校门 -->
+      <!-- 四芒星：读明白、找到方向 -->
       <path
-        d="M13 17c0-4.4 4.9-8 11-8s11 3.6 11 8"
-        fill="none"
-        :stroke="plate ? '#ffffff' : 'var(--c-primary)'"
-        stroke-width="3"
-        stroke-linecap="round"
-        :opacity="plate ? 0.95 : 1"
+        d="M24 5.8c.86 4.7 2.74 6.58 7.45 7.43-4.71.85-6.59 2.73-7.45 7.43-.86-4.7-2.74-6.58-7.45-7.43 4.71-.85 6.59-2.73 7.45-7.43Z"
+        :fill="star"
       />
-      <!-- 门柱：两根竖线，比画一整圈门框更透气 -->
+
+      <!-- 两页扬起的书页：政策原文是答案的唯一地基 -->
       <path
-        d="M15.4 19.5v13.2M32.6 19.5v13.2"
-        fill="none"
-        :stroke="plate ? '#ffffff' : 'var(--c-primary)'"
-        stroke-width="3"
-        stroke-linecap="round"
-        :opacity="plate ? 0.95 : 1"
+        d="M11.5 28.4c4.4-2.3 8.6-1.9 12.5 1 3.9-2.9 8.1-3.3 12.5-1v10.8c-4.4-1.6-8.6-1.2-12.5 1.4-3.9-2.6-8.1-3-12.5-1.4V28.4Z"
+        :fill="ink"
       />
-      <!-- 摊开的册子：左右两页 + 中间书脊 -->
-      <path
-        d="M14.5 22.6c3.2-1.5 6.3-1.5 9.5.4 3.2-1.9 6.3-1.9 9.5-.4v10.9c-3.2-1.5-6.3-1.5-9.5.4-3.2-1.9-6.3-1.9-9.5-.4z"
-        :fill="plate ? '#ffffff' : 'var(--c-primary)'"
-      />
-      <!-- 书脊用底板色挖回来：有底板时挖成品牌深色，无底板时挖成页面底色 -->
-      <path
-        d="M24 23.2v10.6"
-        :stroke="plate ? '#076b5e' : 'var(--c-surface)'"
-        stroke-width="1.6"
-        stroke-linecap="round"
-      />
-      <!-- 读明白的落点 -->
-      <circle cx="24" cy="11.6" r="2.1" :fill="plate ? '#ffffff' : 'var(--c-primary)'" />
+      <path d="M24 29.6v10.6" :stroke="spine" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M14.8 32.1c2.1-.6 4.1-.4 5.9.5M27.3 32.6c1.8-.8 3.8-1 5.9-.5" fill="none" :stroke="spine" stroke-width="1.15" stroke-linecap="round" opacity="0.62" />
     </svg>
   </span>
 </template>
@@ -114,7 +88,6 @@ const softId = computed(() => `logo-soft-${uid}`)
   line-height: 0;
 }
 
-/* 无底板模式：给图形留一点内边距，避免贴边被裁 */
 .logo-mark:not(.plate) svg {
   padding: 2px;
 }

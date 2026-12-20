@@ -35,6 +35,7 @@ import {
 import { useAuthStore } from '../stores/auth'
 import AutoScrollList from '../components/AutoScrollList.vue'
 import RecommendPanel from '../components/RecommendPanel.vue'
+import UiIcon from '../components/UiIcon.vue'
 import {
   EFFECTIVE_LABEL,
   PLAN_STATUS_LABEL,
@@ -136,16 +137,16 @@ const serviceHint = computed(() =>
 /** R26：学生看事务快捷入口；管理员不再出现资格匹配，改为管理入口。 */
 const quickActions = computed(() => auth.isAdmin
   ? [
-      { to: '/admin', icon: '◱', title: '数据中心' },
-      { to: '/admin/manage', icon: '◫', title: '用户与内容管理' },
-      { to: '/rules', icon: '⚙', title: '规则管理' },
-      { to: '/ask', icon: '?', title: '智能政策问答' },
+      { to: '/admin', icon: 'chart', title: '数据中心' },
+      { to: '/admin/manage', icon: 'users', title: '用户与内容管理' },
+      { to: '/rules', icon: 'rules', title: '规则管理' },
+      { to: '/ask', icon: 'ask', title: '智能政策问答' },
     ]
   : [
-      { to: '/ask', icon: '?', title: '智能政策问答' },
-      { to: '/match', icon: '◎', title: '资格条件匹配' },
-      { to: '/guides', icon: '▦', title: '校园事务指南' },
-      { to: '/calendar', icon: '▩', title: '我的校园日历' },
+      { to: '/ask', icon: 'ask', title: '智能政策问答' },
+      { to: '/match', icon: 'match', title: '资格条件匹配' },
+      { to: '/guides', icon: 'guide', title: '校园事务指南' },
+      { to: '/calendar', icon: 'calendar', title: '我的校园日历' },
     ],
 )
 
@@ -207,7 +208,7 @@ function goCalendar(item: CalendarItem) {
     <!-- 快捷操作区：四个高频入口，一眼找到"从哪开始" -->
     <div class="quick-actions">
       <router-link v-for="q in quickActions" :key="q.to" :to="q.to" class="quick-card">
-        <span class="quick-icon">{{ q.icon }}</span>
+        <span class="quick-icon"><UiIcon :name="q.icon" :size="22" /></span>
         <span class="quick-text">
           <strong>{{ q.title }}</strong>
         </span>
@@ -254,12 +255,6 @@ function goCalendar(item: CalendarItem) {
     <section v-if="!auth.isAdmin" class="card agenda-card">
       <div class="list-head">
         <h3>近期重要日程</h3>
-        <span class="muted tiny">
-          未来 7 天 {{ agenda?.counts.soon ?? 0 }} 项
-          <template v-if="(agenda?.counts.overdue ?? 0) > 0">
-            · <span class="danger-text">逾期 {{ agenda?.counts.overdue }} 项</span>
-          </template>
-        </span>
         <router-link class="agenda-more" to="/calendar">打开校园日历 →</router-link>
       </div>
 
@@ -327,8 +322,10 @@ function goCalendar(item: CalendarItem) {
     <!-- 学生最关心的是马上要办的事：待办排在更新/推荐之前 -->
     <section v-if="!auth.isAdmin" class="card">
       <div class="list-head">
-        <h3>我的待办</h3>
-        <span class="muted tiny">{{ upcoming.length }} 项在办</span>
+        <div class="todo-heading">
+          <h3>我的待办</h3>
+          <span class="muted tiny">{{ upcoming.length }} 项在办</span>
+        </div>
         <router-link v-if="upcoming.length" class="more" to="/plans">去任务中心 →</router-link>
       </div>
       <AutoScrollList v-if="upcoming.length">
@@ -550,11 +547,10 @@ function goCalendar(item: CalendarItem) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 11px;
-  background: var(--c-primary-weak);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #e5faf4, #cef2e9);
   color: var(--c-primary);
-  font-size: 16px;
-  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(10, 125, 111, 0.07);
 }
 
 .quick-text {
@@ -624,6 +620,19 @@ function goCalendar(item: CalendarItem) {
   margin-left: auto;
   font-size: 12px;
   color: var(--c-primary);
+}
+
+/* R27：待办数量紧贴标题；右侧仍保留「去任务中心」链接。 */
+.todo-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.list-head > .more {
+  margin-left: auto;
+  margin-top: 0;
 }
 
 .agenda-grid {

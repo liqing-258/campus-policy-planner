@@ -6,7 +6,7 @@ R23 之前的行为是：本地还留着令牌 → 落地页 `router.replace('/'
 
 判据全部是**渲染后的事实**，不是源码：
 
-1. 无 token 访问 `/login` → 落地页（系统名 / 一句话 / 「开启系统」/ 知识库规模），
+1. 无 token 访问 `/login` → 落地页（系统名 / 一句话 / 「开启系统」），
    **URL 不被弹走**、没有登录框、没有遮罩；
 2. 点「开启系统」→ 登录小窗（用户名/密码输入框）；Esc 可关；
 3. 登录成功 → 工作台；
@@ -80,8 +80,8 @@ def main() -> int:
       start: !!document.querySelector('.start'),
       startText: (document.querySelector('.start') || {}).innerText || '',
       brand: (document.querySelector('.brand-row .title') || {}).innerText || '',
-      tagline: !!document.querySelector('.tagline'),
-      scale: (document.querySelector('.scale') || {}).innerText || '',
+      tagline: (document.querySelector('.tagline') || {}).innerText || '',
+     scale: (document.querySelector('.scale') || {}).innerText || '',
       mask: !!document.querySelector('.mask'),
       userField: !!document.querySelector('input[autocomplete="username"]'),
       side: !!document.querySelector('.side'),
@@ -89,13 +89,14 @@ def main() -> int:
     check(st["hero"], "未登录访问 /login 没有落地页")
     check(st["start"] and "开启系统" in st["startText"], f"「开启系统」按钮缺失：{st['startText']!r}")
     check("知" in st["brand"] and "校" in st["brand"], f"首屏系统名不对：{st['brand']!r}")
-    check(st["tagline"], "首屏一句话缺失")
-    check("知识库已收录" in st["scale"], f"知识库规模行缺失：{st['scale']!r}")
+    check(st["tagline"].strip() == "你的校园政策理解助手", f"首屏话术不对：{st['tagline']!r}")
+    check("已收录" not in c.eval("document.body.innerText"), "R27：落地页不应再显示收录数量")
+    check(not st["scale"], f"R27：落地页健康态不应有冗余规模行：{st['scale']!r}")
     check(not st["mask"], "落地页不该自带遮罩（登录窗应是关着的）")
     check(not st["userField"], "落地页不该出现登录输入框（R23：默认不开窗）")
     check(not st["side"], "落地页不该套应用外壳（侧栏）")
     check(st["path"].startswith("/login"), f"/login 被弹走了：{st['path']}")
-    notes.append(f"未登录：落地页 ok · 规模「{st['scale'][:40]}」· URL {st['path']}")
+    notes.append(f"未登录：落地页 ok · 话术「{st['tagline']}」· URL {st['path']}")
     c.shot(str(out / "01-login-landing.png"))
 
     # ---------- 2. 开启系统 → 登录窗；Esc 可关 ----------

@@ -16,6 +16,7 @@ import { useAuthStore } from './stores/auth'
 import { useQAStore } from './stores/qa'
 import BubbleFx from './components/BubbleFx.vue'
 import LogoMark from './components/LogoMark.vue'
+import UiIcon from './components/UiIcon.vue'
 
 const auth = useAuthStore()
 const qa = useQAStore()
@@ -94,24 +95,24 @@ const navGroups = computed(() => {
     {
       title: '事务办理',
       items: [
-        { to: '/', label: '工作台', icon: '▤' },
+        { to: '/', label: '工作台', icon: 'dashboard' },
         // 指南排在问答之前：先能自己看懂"该办什么、带什么"，
         // 再决定要不要问 AI，顺序与学生的实际路径一致
-        { to: '/guides', label: '校园事务指南', icon: '▦' },
-        { to: '/ask', label: '智能问答', icon: '?' },
-        { to: '/match', label: '资格匹配', icon: '◎' },
-        { to: '/plans', label: '计划与任务', icon: '☑' },
+        { to: '/guides', label: '校园事务指南', icon: 'guide' },
+        { to: '/ask', label: '智能问答', icon: 'ask' },
+        { to: '/match', label: '资格匹配', icon: 'match' },
+        { to: '/plans', label: '计划与任务', icon: 'plans' },
         // 日历排在计划之后：先看"要做什么"，再看"排在哪天"
-        { to: '/calendar', label: '校园日历', icon: '▩' },
+        { to: '/calendar', label: '校园日历', icon: 'calendar' },
       ],
     },
     {
       title: '政策资料',
       items: [
-        { to: '/library', label: '政策知识库', icon: '▣' },
+        { to: '/library', label: '政策知识库', icon: 'library' },
         // 收藏是个人常用信息库，与知识库并列：一个看「全部政策」，一个看「我常用的」
-        { to: '/favorites', label: '我的收藏', icon: '★' },
-        { to: '/account', label: '个人资料', icon: '◉' },
+        { to: '/favorites', label: '我的收藏', icon: 'star' },
+        { to: '/account', label: '个人资料', icon: 'user' },
       ],
     },
   ]
@@ -120,9 +121,9 @@ const navGroups = computed(() => {
       title: '系统管理',
       items: [
         // 数据中心排在规则管理之前：它是管理员每天都在看的，规则管理是偶尔改一次
-        { to: '/admin', label: '数据中心', icon: '◱' },
-        { to: '/admin/manage', label: '用户与内容', icon: '◫' },
-        { to: '/rules', label: '规则管理', icon: '⚙' },
+        { to: '/admin', label: '数据中心', icon: 'chart' },
+        { to: '/admin/manage', label: '用户与内容', icon: 'users' },
+        { to: '/rules', label: '规则管理', icon: 'rules' },
       ],
     })
     // R26：管理员不做学生画像、资格匹配、计划与任务；从导航移除这两个学生入口。
@@ -215,7 +216,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
               :exact-active-class="item.to === '/' ? 'on' : ''"
               @click="mobileNavOpen = false"
             >
-              <span class="nav-icon">{{ item.icon }}</span>
+              <span class="nav-icon"><UiIcon :name="item.icon" :size="16" /></span>
               <span>{{ item.label }}</span>
             </router-link>
           </template>
@@ -462,10 +463,12 @@ nav {
 }
 
 .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
-  text-align: center;
+  height: 16px;
   opacity: 0.85;
-  font-size: 12.5px;
 }
 
 .side-foot {
