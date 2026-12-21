@@ -205,6 +205,27 @@ export interface SavedProfile {
   updated_by: string | null
 }
 
+/** R31：学生资料（学籍基本资料）；与 StudentProfilePayload 的资格匹配画像分开保存 */
+export interface StudentRecordPayload {
+  full_name?: string | null
+  student_no?: string | null
+  gender?: string | null
+  grade?: string | null
+  enrollment_year?: number | null
+  college?: string | null
+  major?: string | null
+  class_name?: string | null
+  hometown?: string | null
+  political_status?: string | null
+  birth_date?: string | null
+}
+
+export interface SavedStudentRecord {
+  record: StudentRecordPayload
+  updated_at: string | null
+  updated_by: string | null
+}
+
 export interface AdminUserRow extends User {
   created_at: string | null
   conversation_count: number

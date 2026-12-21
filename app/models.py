@@ -1,4 +1,4 @@
-"""ORM 模型：17 张表。
+"""ORM 模型：19 张表。
 
 字段与索引的唯一权威来源是 docs/20-系统设计/数据模型.md。
 本文件不写业务逻辑，只做结构映射；改字段前先改文档。
@@ -548,12 +548,41 @@ class StudentProfile(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
 
+# ------------------------------------------- 3.19 student_records（R31）
+class StudentRecord(db.Model):
+    """学生在校基本资料（R31）。
+
+    与 `student_profiles`（资格匹配画像）是两张独立的表：姓名、学号、班级、籍贯等
+    学籍资料用于个人资料展示与维护，不进入资格三态判定；画像中的 GPA、排名等
+    仍是匹配的输入。空资料不落库，所有列都可从个人资料页在线填写/修改。
+    """
+
+    __tablename__ = "student_records"
+
+    user_id = db.Column(
+        db.String(26), db.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    full_name = db.Column(db.String(64))
+    student_no = db.Column(db.String(32))
+    gender = db.Column(db.String(8))
+    grade = db.Column(db.String(16))
+    enrollment_year = db.Column(db.Integer)
+    college = db.Column(db.String(128))
+    major = db.Column(db.String(128))
+    class_name = db.Column(db.String(64))
+    hometown = db.Column(db.String(128))
+    political_status = db.Column(db.String(16))
+    birth_date = db.Column(db.Date)
+    updated_by = db.Column(db.String(26), db.ForeignKey("users.id"))
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
 # 供 tools/init_db.py 与测试断言使用
 ALL_MODELS = (
     User, Document, DocumentChunk, Conversation, Message, PolicyRule,
     MatchSession, MatchResultItem, ActionPlan, Task, WorkflowRun,
     QaFeedback, CorrectionFeedback, AuditLog, CalendarEvent, Favorite,
-    DocumentRuleState, StudentProfile,
+    DocumentRuleState, StudentProfile, StudentRecord,
 )
 
 

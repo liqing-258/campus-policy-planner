@@ -21,7 +21,7 @@
 | 计划与任务 | 匹配结果/推荐生成草稿 → 用户确认 → 任务；支持待办、进行中、延期、完成、取消；每项有来源（学生功能） | `/plans` |
 | 校园日历 | 任务、个人日程、政策日期节点合并；缺年份不猜；补年份、改期、完成状态同步 | `/calendar` |
 | 我的收藏 | 政策、指南、问答、计划四类收藏；状态与原文实时读取，不保存过期快照 | `/favorites` |
-| 个人资料与设置（R24/R26/R28） | 所有角色可改显示名称、密码；学生额外保存“我的学生画像”（空表不可保存，成功提示“保存成功”），管理员不显示学生画像 | `/account` |
+| 个人资料与设置（R24/R26/R28/R31） | 所有角色可改显示名称、密码；学生额外保存“我的学生画像”（空表不可保存，成功提示“保存成功”）与 **R31 独立“学生资料”**（姓名/学号/性别/年级/入学年份/学院/专业/班级/籍贯/身份/出生日期，在线编辑保存，和画像/匹配完全隔离）；管理员不显示学生画像/学生资料 | `/account` |
 | 管理员数据中心 | 画像与提问统计、明细、用户反馈管理；从顶部可进入“用户与内容管理” | `/admin` |
 | 用户与内容管理（R24） | 用户列表/搜索/新建/编辑/角色调整/密码重置；20 份政策内容核对状态；学生画像查看与维护 | `/admin/manage` |
 | 规则管理 | 从政策抽取候选条件、逐条通过/拒绝；R25 可编辑类型/说明/适用人群/画像字段/算子/预期值/补充信息/有效时段，修改已通过规则会先退回待复核；只有人工复核通过的资格条件参与匹配；可标记不适用；R30 复核/拒绝后保持原滚动位置，不把人带离正在看的那条规则 | `/rules` |
@@ -38,7 +38,8 @@ R24 的完整审查、修复、验证与交付材料见：
 - [R27 UI 图标与表单细节优化报告](docs/80-国赛优化/R27-UI图标与表单细节优化报告.md)（R27阶段 / 品牌图标）
 - [R28 画像校验与全站效力标签清理报告](docs/80-国赛优化/R28-画像校验与全站效力标签清理报告.md)
 - [R29 匹配扩充、知识库版面与最终版本机制优化报告](docs/80-国赛优化/R29-匹配扩充与最终版本机制优化报告.md)
-- [R30 复核定位、版本提示清理、工作台排版与侧栏放大报告](docs/80-国赛优化/R30-复核定位与工作台排版优化报告.md)（最新业务细节）
+- [R30 复核定位、版本提示清理、工作台排版与侧栏放大报告](docs/80-国赛优化/R30-复核定位与工作台排版优化报告.md)
+- [R31 学生资料与资格匹配画像分离报告](docs/80-国赛优化/R31-学生资料与资格匹配画像分离报告.md)（最新业务细节）
 
 > 若某份报告尚未列出，以 `docs/80-国赛优化/` 下的实际文件为准；不要引用 R24-A 审查前旧文档中的历史测试数作当前结论。
 
@@ -60,7 +61,7 @@ Vue 3 + Pinia + TypeScript + Vite           Flask 3 + SQLAlchemy + Pydantic
 
 - **后端**：`server.py`（waitress 启动；`--bootstrap/--reset/--selftest`）、`app/` 分域蓝图、`shared/` 错误码与枚举。
 - **前端**：`frontend/src`：视图 15 个（含 R24 新增 `/account`、`/admin/manage` 对应页面），无外部 UI 框架；生产构建由 Flask 托管 `frontend/dist`。
-- **数据库**：SQLite 单文件，本地离线；R24 新增 `student_profiles` 表及 `documents` 的 4 个内容核对字段；R29 新增 `documents.is_final_version`（`db.create_all()+ensure_columns()` 幂等迁移）；表结构以 `app/models.py` 为准。
+- **数据库**：SQLite 单文件，本地离线；R24 新增 `student_profiles` 表及 `documents` 的 4 个内容核对字段；R29 新增 `documents.is_final_version`；R31 新增独立 `student_records` 表（与画像表分开，现共 19 张表/36 条外键）；`db.create_all()+ensure_columns()` 幂等迁移；表结构以 `app/models.py` 为准。
 - **检索**：当前是 **BM25 字面检索 + 查询改写 + 多路 RRF + 覆盖率闸门**，**没有向量召回/向量数据库**。`document_chunks.embedding` 为空不参与检索；`EMBEDDING_*` 即使填写也不会被当作向量模式。
 
 ## 3. 环境要求
@@ -170,6 +171,9 @@ Set-Location ..
 # R30 业务细节：规则复核不跳顶、知识库版本提示清理、管理员工作台重排、侧栏字号/Logo放大
 .venv\Scripts\python.exe tools\r30_ui_check.py http://127.0.0.1:5001
 
+# R31 个人资料页学生资料：显示/在线编辑保存/刷新回显，与资格匹配画像双向隔离
+.venv\Scripts\python.exe tools\r31_ui_check.py http://127.0.0.1:5001
+
 # 交付包 SHA-256（若有 dist）
 .venv\Scripts\python.exe tools\dist_manifest.py --verify
 ```
@@ -178,7 +182,7 @@ Set-Location ..
 - 旧 `eval/qa_set.jsonl` / `eval/report.json` 是 2 份政策、24 题的历史基线，**不能代表当前 20 份语料**。R24 新评测见 `eval/r24_qa_set.jsonl` 与 `eval/r24_report.json`；具体通过数、未通过项与模型日期写在对应报告中，不在 README 编造。
 - 浏览器 E2E/响应式检查需要无头 Edge/CDP；对应脚本与结果在 `tools/`、`docs/80-国赛优化/`。若本机没安装 Edge，这部分应如实记为未执行，而不是宣称通过。
 
-## 8. R24–R30 交付与数据状态（截至 2026-12-21）
+## 8. R24–R31 交付与数据状态（截至 2026-12-21）
 
 - 20 份演示政策（141 个活动片段）：`effective_status=unknown`，`published_at=null`，`academic_year=null`，`supersedes_id=null`；R29 新增的 `is_final_version` 当前均为 0（由管理员自主选择，不预设立场）；`knowledge/policy_manifest.json` 记录 SHA-256、规范稿与 DB 对应；`knowledge/policy_issues.json` 记录 24 条首轮问题/冲突，均 `pending`。
 - `demo/` 原件未改。`knowledge/curated/*.md` 是规范化检索稿，仅清理 PDF 页脚、合并版式换行拆开的数字；疑点、计算错误和冲突原样保留并标注。
@@ -196,9 +200,11 @@ Set-Location ..
 - **R30 增量**：规则管理点击“通过/拒绝”后原来因列表 loading 卸载 DOM 会把页面夹回顶部；现保留原列表、记录并兜底恢复滚动位置，切换文件/筛选仍清旧列表避免串数据。知识库版本信息功能删除 4 处说明性提示（“只改这三项…”“确认后：所选旧文件…”“建立关联会把…”“请确认新旧关系”），字段/按钮/错误反馈保留。管理员工作台删黄框提示“系统只提示版本与状态变化…”；“近30天 N 项”“N份文件·N个片段”挪到标题右侧 8px；政策更新改两列、查看新版本紧跟正文；政策速览改两列展示 10 条并按 420px 上限取消 268px 裁切，1440×900 一屏无横向溢出。全站侧栏 nav 字号 13.5→15px、图标 16→18px，品牌 Logo 30→36px、字标 14.5→16px、副标 11→12px。详见 [R30 报告](docs/80-国赛优化/R30-复核定位与工作台排版优化报告.md)。
 - **R30 验证**：后端 pytest 全量 **513/513**（未改后端）；前端 typecheck/build 通过，最终产物 `index-CS6pYvjm.css` / `index-Dl1tygg-.js`；新增 `r30_ui_check` **18/18**；`r29_ui_check`、`login_flow_check`、`browser_check`、`ask_flow_check` 32/32、`match_form_check` 27/27、`r24/r25/r26/r27/r28_ui_check` 全部回归通过（最终构建复跑 R25/R30；测试没有放宽 R25 原断言）。
 - **R30 GitHub 同步**：R30 功能/文档提交 `808ba85c060233496a591aa817ea553bb518b092` 已推送 `origin/main`（GitHub Git Data API 上传 10 个 blob，按父树 `f03178d…` 重建同一 tree `86596bc3ee7a1c65976b10fee15d18abfee98e33`，创建同 SHA commit，PATCH main ref 200；API 核对远端 main 等于该提交）。随后补记本回执的文档提交继续推送。
+- **R31 增量**：个人资料页新增 **学生资料** 独立卡（学籍基本资料标签），11 个在线表单字段：姓名、学号、性别、年级、入学年份、学院、专业、班级、籍贯、身份（群众/共青团员/中共党员）、出生日期；下方“我的学生画像”标明“资格匹配用”。新增 `student_records` 表、`/api/v1/student-record` GET/PUT（仅学生本人；管理员 403；空保存 1001；身份/性别枚举、年份、生日、未知字段校验；审计 action `student_record.update` 只记字段名）。`bootstrap.ensure_student_record()` 为演示学生补一份明确虚构的示例学生资料（已有不覆盖）；实际运行库 19 表/36 FK、学生资料 1 行、画像 0 行。保存学生资料不改画像/账号显示名/匹配输入；保存画像也不改学生资料。详见 [R31 报告](docs/80-国赛优化/R31-学生资料与资格匹配画像分离报告.md)。
+- **R31 验证**：后端 pytest 全量 **516/516**（新增 `test_student_record.py` 3 条）；前端 typecheck/build **通过**（`index-DI1_9q0b.css` / `index-ClCcAO_i.js`）；新增 `r31_ui_check` **19/19**；R30/R29/R28/R27/R26/R25/R24、login_flow、browser、ask 32/32、match 27/27 在最终构建的独立新库副本上全部回归通过；路由 **71** 条。实测 1440 三列、390 单列无横向溢出；管理员看不到学生资料卡，直接调用接口 403。
 - 管理员政策内容核对的 `pending/reviewed/needs_changes` 只记录演示语料的核对，不等于官方效力。
 - 新页面：`/account`（学生可存画像；管理员只有显示名/密码）、`/admin/manage`（用户管理、政策内容核对、学生画像）。管理员写操作全部 `admin_required` 并写审计日志；不提供直接删除用户，避免破坏历史会话/任务。
-- 本地可执行交付包已按 R30 最终源码重建（`dist/` 被 gitignore，不随仓库克隆；用 `tools/build_exe.py` 可再生成）：`dist/知校校园政策助手.exe` 104.4 MB（109,456,266B）、SHA-256 `041583B1B355631F62E1D0456C0FA709087E432BC1434DBDE3CCBFC6D671466C`。R30 重打包后 `verify_exe.py` 三场景（裸 exe / 带库 / 起服务检索）通过（`/health` 20 份文档）、`exe_ui_check.py` 七页实操通过（知识库“文件（20）”）、`dist_manifest.py --verify` **83 项逐项一致**；旧 R29 交付包备份在本地 `.build/dist-r29-final-20261221`。R24 曾发现旧 dist WAL/SHM 错配导致 `invalid rootpage`，已修 `build_exe.py` 用 sqlite backup API 写一致快照并清旧附属文件，R25–R30 沿用修复并通过。
+- 本地可执行交付包已按 R31 最终源码重建（`dist/` 被 gitignore，不随仓库克隆；用 `tools/build_exe.py` 可再生成）：`dist/知校校园政策助手.exe` 104.4 MB（109,463,560B）、SHA-256 `594AA11936A459C320FFE398A1B3E3E82AE381C09E3B5E7B45409656186DC72C`。R31 重打包后 `verify_exe.py` 三场景（裸 exe / 带库 / 起服务检索）通过（`/health` 20 份文档）、`exe_ui_check.py` 七页实操通过（知识库“文件（20）”）、`dist_manifest.py --verify` **83 项逐项一致**；纯 exe 空环境首次启动日志显示 `[自举] 建表 1 张…演示学生资料 1 条`；旧 R30 交付包备份在本地 `.build/dist-r30-final-20261221`。R24 曾发现旧 dist WAL/SHM 错配导致 `invalid rootpage`，已修 `build_exe.py` 用 sqlite backup API 写一致快照并清旧附属文件，R25–R31 沿用修复并通过。
 - 真实问答、完整测试与已知限制见 [R24-C 智能问答专项优化与验证报告](docs/80-国赛优化/R24-C-智能问答专项优化与验证报告.md)、[R24-F 全系统功能回归测试报告](docs/80-国赛优化/R24-F-全系统功能回归测试报告.md) 与 `docs/80-国赛优化/` 其他材料。
 
 ### 当前已知限制（必须向评委保留）
@@ -210,6 +216,7 @@ Set-Location ..
 5. 未实现 token 级流式；生成后一次返回；未配置模型走原文降级，不要称为 AI 生成。
 6. 本轮未提供/未核验 2 分 34 秒 AI 协同修复视频与最终官方要求截图；比赛提交的该项保持“待核验”，不能从 README 宣称视频/全部官方合规已完成。
 7. 政策规则覆盖仍在待补：可匹配范围只覆盖 5 份演示政策且不完整，不能把“符合已复核条件”当“符合全部资格”。R29 的“最终版本”是管理员的使用约定，不表示官方认定其现行有效。
+8. “学生资料”为手动填写/演示种子（含一份虚构示例），不是学校教务系统同步，也不参与资格匹配；它和 9 字段“学生画像”是两套独立数据。不采集身份证号、手机号等敏感信息。
 
 ## 9. 目录地图
 

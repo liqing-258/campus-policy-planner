@@ -30,6 +30,22 @@ DEMO_POLICY_NOTE = (
     "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。"
 )
 
+# R31：演示学生的“学生资料”。全是虚构示例，只用于让首次演示时 /account 的学生资料
+# 有可见内容；它独立于资格匹配画像，不代表学校教务系统同步的真实学籍档案。
+DEMO_STUDENT_RECORD = {
+    "full_name": "演示学生",
+    "student_no": "20240001",
+    "gender": "女",
+    "grade": "2024级",
+    "enrollment_year": 2024,
+    "college": "计算机与信息工程学院",
+    "major": "计算机科学与技术",
+    "class_name": "2024级计算机科学与技术1班",
+    "hometown": "江苏省南京市",
+    "political_status": "共青团员",
+    "birth_date": "2006-05-20",
+}
+
 # 示例文件名里的元数据：`01-本科生奖学金评审办法（2026年版）.pdf`
 _VERSION_RE = re.compile(r"（(\d{4})年版）")
 _PREFIX_RE = re.compile(r"^\d+[-_\s]*")
@@ -155,11 +171,34 @@ def ensure_documents() -> int:
     return imported
 
 
+def ensure_student_record() -> int:
+    """给演示学生补一份可见的虚构“学生资料”；已有则跳过，不覆盖用户编辑。"""
+    from datetime import date
+
+    from app.models import StudentRecord, User, db
+
+    student = db.session.execute(
+        db.select(User).where(User.username == "student")
+    ).scalar_one_or_none()
+    if student is None or db.session.get(StudentRecord, student.id) is not None:
+        return 0
+    values = dict(DEMO_STUDENT_RECORD)
+    values["birth_date"] = date.fromisoformat(values["birth_date"])
+    db.session.add(StudentRecord(user_id=student.id, updated_by=student.id, **values))
+    db.session.commit()
+    return 1
+
+
 def ensure_ready(quiet: bool = False) -> dict[str, int]:
     """一次性把三件事做完，返回各自的新增数量。调用方需已在 app_context 内。"""
     tables = ensure_schema()
     users = ensure_users()
     documents = ensure_documents()
+    record = ensure_student_record()
     if not quiet:
-        print(f"[自举] 建表 {tables} 张 · 新增账号 {users} 个 · 导入政策 {documents} 份", flush=True)
-    return {"tables": tables, "users": users, "documents": documents}
+        print(
+            f"[自举] 建表 {tables} 张 · 新增账号 {users} 个 · 导入政策 {documents} 份"
+            f" · 演示学生资料 {record} 条",
+            flush=True,
+        )
+    return {"tables": tables, "users": users, "documents": documents, "student_record": record}

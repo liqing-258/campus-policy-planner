@@ -64,12 +64,14 @@ def create_app(overrides: dict | None = None) -> Flask:
     from app import recommend as recommend_mod
     from app import rules as rules_mod
     from app import student_profile as student_profile_mod
+    from app import student_record as student_record_mod
     from app import tasks as tasks_mod
     from app import workflows as workflows_mod
 
     app.register_blueprint(health_mod.bp, url_prefix=API_PREFIX)
     app.register_blueprint(auth_mod.bp, url_prefix=API_PREFIX)
     app.register_blueprint(student_profile_mod.bp, url_prefix=API_PREFIX)
+    app.register_blueprint(student_record_mod.bp, url_prefix=API_PREFIX)
     app.register_blueprint(admin_mod.bp, url_prefix=API_PREFIX)
     app.register_blueprint(documents_mod.bp, url_prefix=API_PREFIX)
     # 校园事务指南（R12）只读：正文实时取自 documents / document_chunks，

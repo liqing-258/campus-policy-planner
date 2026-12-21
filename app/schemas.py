@@ -367,6 +367,62 @@ class Profile(StrictModel):
     enrollment_status: str | None = Field(default=None, max_length=32)
 
 
+class StudentRecordInput(StrictModel):
+    """学生在校基本资料（R31）。
+
+    与 `Profile`（资格匹配画像）分开：这里保存姓名/学号/籍贯等学籍资料，
+    不参与匹配。整张表单项全部可选（未填写是正常的），但全空保存会被路由拒绝；
+    空串归一为 None，确保清空某个输入框能真正清除旧值。
+    """
+
+    full_name: str | None = Field(default=None, max_length=64)
+    student_no: str | None = Field(default=None, max_length=32)
+    gender: str | None = Field(default=None, max_length=8)
+    grade: str | None = Field(default=None, max_length=16)
+    enrollment_year: int | None = Field(default=None, ge=1900, le=2100)
+    college: str | None = Field(default=None, max_length=128)
+    major: str | None = Field(default=None, max_length=128)
+    class_name: str | None = Field(default=None, max_length=64)
+    hometown: str | None = Field(default=None, max_length=128)
+    political_status: str | None = Field(default=None, max_length=16)
+    birth_date: date | None = None
+
+    @field_validator("gender")
+    @classmethod
+    def _gender(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if value not in ("男", "女", "其他"):
+            raise ValueError("性别只能是：男、女、其他")
+        return value
+
+    @field_validator("political_status")
+    @classmethod
+    def _political_status(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if value not in ("群众", "共青团员", "中共党员"):
+            raise ValueError("身份只能是：群众、共青团员、中共党员")
+        return value
+
+    @field_validator("birth_date")
+    @classmethod
+    def _birth_date(cls, value: date | None) -> date | None:
+        if value is not None and (value > date.today() or value < date(1900, 1, 1)):
+            raise ValueError("出生日期必须晚于1900-01-01且不能晚于今天")
+        return value
+
+    @model_validator(mode="after")
+    def _blank_text_to_none(self):
+        for key in (
+            "full_name", "student_no", "gender", "grade", "college", "major",
+            "class_name", "hometown", "political_status",
+        ):
+            if getattr(self, key) == "":
+                setattr(self, key, None)
+        return self
+
+
 class MatchRequest(StrictModel):
     """匹配入参。
 
