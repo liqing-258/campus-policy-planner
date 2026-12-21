@@ -161,7 +161,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 
     <header class="topbar">
       <div class="brand">
-        <LogoMark :size="30" />
+        <LogoMark :size="36" />
         <div class="brand-text">
           <strong>知校</strong>
           <small>校园政策理解与事务规划</small>
@@ -216,7 +216,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
               :exact-active-class="item.to === '/' ? 'on' : ''"
               @click="mobileNavOpen = false"
             >
-              <span class="nav-icon"><UiIcon :name="item.icon" :size="16" /></span>
+              <span class="nav-icon"><UiIcon :name="item.icon" :size="18" /></span>
               <span>{{ item.label }}</span>
             </router-link>
           </template>
@@ -317,7 +317,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .brand-text {
@@ -327,11 +327,11 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 }
 
 .brand-text strong {
-  font-size: 14.5px;
+  font-size: 16px;
 }
 
 .brand-text small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--c-text-2);
 }
 
@@ -431,7 +431,7 @@ nav {
 }
 
 .nav-title {
-  font-size: 10.5px;
+  font-size: 11.5px;
   letter-spacing: 0.6px;
   color: var(--c-dim);
   padding: 12px 10px 4px;
@@ -440,11 +440,12 @@ nav {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
+  gap: 10px;
+  padding: 8px 10px;
   border-radius: var(--radius-control);
   color: var(--c-text);
-  font-size: 13.5px;
+  font-size: 15px;
+  line-height: 1.45;
   border: 1px solid transparent;
 }
 
@@ -466,8 +467,9 @@ nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  flex: none;
   opacity: 0.85;
 }
 

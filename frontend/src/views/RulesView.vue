@@ -7,7 +7,7 @@
  * 点「通过」之后才进入判定。没复核就用，等于拿模型的一次猜测去回答
  * "你符不符合条件"。
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   ApiError,
   api,
@@ -164,7 +164,7 @@ async function saveRule(rule: RuleRow) {
       reviewFilter.value = ''  // 否则退回待复核的规则会从当前筛选列表中消失，看起来像被删了
     }
     cancelEdit()
-    await loadRules()
+    await loadRules({ keepVisible: true })
     await loadDocuments()
   } catch (err) {
     editError.value = err instanceof ApiError
@@ -190,10 +190,13 @@ async function loadDocuments() {
   }
 }
 
-async function loadRules() {
+async function loadRules(options: { keepVisible?: boolean } = {}) {
   if (!documentId.value) return
   loading.value = true
   error.value = ''
+  // 切换文件/复核状态筛选时清掉旧列表，避免短暂把另一份文件的规则挂在新选择下；
+  // 复核/保存单条规则则保留当前列表（同时不卸载 DOM），页面高度不变、滚动不跳顶。
+  if (!options.keepVisible) rules.value = []
   try {
     const params = new URLSearchParams({ page: '1', page_size: '100' })
     if (reviewFilter.value) params.set('review_status', reviewFilter.value)
@@ -240,11 +243,16 @@ async function extract() {
 async function review(rule: RuleRow, status: 'approved' | 'rejected') {
   busyRule.value = rule.id
   error.value = ''
+  // R30：复核后只更新这一条的状态，不要因为 loading 把整张规则列表从 DOM
+  // 摘掉、把页面高度压回顶部。记录滚动位置并在刷新完成后兜底恢复。
+  const scrollTop = window.scrollY
   try {
     await api.patch<RuleRow>(`/rules/${rule.id}`, { review_status: status })
-    await loadRules()
+    await loadRules({ keepVisible: true })
     // 复核通过第一条资格条件，这份文件就从「待审核」变成「已具备匹配条件」
     await loadDocuments()
+    await nextTick()
+    if (window.scrollY !== scrollTop) window.scrollTo(0, scrollTop)
   } catch (err) {
     error.value = err instanceof ApiError
       ? `${err.code} · ${err.message}`
@@ -315,7 +323,7 @@ onMounted(loadDocuments)
       <div class="row">
         <label class="field grow">
           <span>政策文件</span>
-          <select v-model="documentId" class="select" @change="loadRules">
+          <select v-model="documentId" class="select" @change="loadRules()">
             <option value="" disabled>选择文件</option>
             <option v-for="d in documents" :key="d.id" :value="d.id">
               {{ d.title }}
@@ -324,7 +332,7 @@ onMounted(loadDocuments)
         </label>
         <label class="field">
           <span>复核状态</span>
-          <select v-model="reviewFilter" class="select" @change="loadRules">
+          <select v-model="reviewFilter" class="select" @change="loadRules()">
             <option value="">全部</option>
             <option value="needs_review">待复核</option>
             <option value="approved">已通过</option>
@@ -463,7 +471,7 @@ onMounted(loadDocuments)
         编辑/通过规则不会自动解除这条提示——未覆盖条件仍需业务人员对照原文逐项确认。
       </p>
 
-      <p v-if="loading" class="muted small">加载中…</p>
+      <p v-if="loading && !rules.length" class="muted small">加载中…</p>
       <p v-else-if="!rules.length" class="muted small">
         该文件还没有规则。{{ auth.isAdmin ? '点上方「运行规则抽取」生成。' : '请管理员先抽取并复核。' }}
       </p>

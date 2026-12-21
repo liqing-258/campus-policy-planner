@@ -570,7 +570,6 @@ function search() {
       <div v-if="uploadPrompt" class="update-prompt">
         <p class="prompt-head">
           <strong>这份文件可能属于政策更新</strong>
-          <span class="muted tiny">——与下列已有文件主题相同或高度相似，请确认新旧关系</span>
         </p>
         <ul class="prompt-list">
           <li v-for="c in uploadPrompt.strong" :key="c.document_id" class="prompt-item">
@@ -608,9 +607,6 @@ function search() {
           </button>
           <span v-if="linkError" class="err-line">{{ linkError }}</span>
         </div>
-        <p class="muted tiny">
-          建立关联会把所选旧文件标记「已被替代」。不确定就先选「保持独立」，之后可在文件详情里关联。
-        </p>
       </div>
     </section>
 
@@ -704,9 +700,6 @@ function search() {
                     </select>
                   </label>
                 </div>
-                <p class="muted tiny">
-                  只改这三项，不会重新解析文件、也不会动已有片段与已复核规则。
-                </p>
                 <p v-if="editError" class="err-line">{{ editError }}</p>
                 <div class="edit-actions">
                   <button class="btn btn-sm" :disabled="editSaving" @click="saveEdit(doc)">
@@ -841,9 +834,6 @@ function search() {
                     <span v-if="linkMsg" class="ok-line">{{ linkMsg }}</span>
                     <span v-if="linkError" class="err-line">{{ linkError }}</span>
                   </div>
-                  <p class="muted tiny">
-                    确认后：所选旧文件标记「已被替代」，本文件标记为所选状态，并记录审计。
-                  </p>
                 </div>
 
                 <!-- 相关文件：同一发布部门的其他文件（真实关联，不做语义推荐） -->

@@ -359,17 +359,16 @@ function goCalendar(item: CalendarItem) {
 
     <!-- R15 政策更新：只报事实（哪份政策 / 发布日期 / 有效状态 / 与我的计划），
          不写一句"改了什么条款"——系统不做条款 diff，编出来的差异比没有更害人 -->
-    <section v-if="updateItems.length" class="card updates-card">
+    <section v-if="updateItems.length" :class="['card', 'updates-card', { 'admin-updates': auth.isAdmin }]">
       <div class="list-head">
         <h3>政策更新</h3>
-        <span class="muted tiny">
+        <span class="muted tiny inline-stat">
           近 30 天 {{ updates?.counts.total ?? 0 }} 项
           <template v-if="(updates?.counts.plan_related ?? 0) > 0">
             · <span class="warn-text">与我的计划相关 {{ updates?.counts.plan_related }} 项</span>
           </template>
         </span>
       </div>
-      <p class="muted tiny">{{ updates?.notice }}</p>
       <div class="update-grid">
         <article
           v-for="item in updateItems.slice(0, 6)"
@@ -403,39 +402,41 @@ function goCalendar(item: CalendarItem) {
 
     <div :class="['grid', { 'admin-grid': auth.isAdmin }]">
       <!-- 政策速览 -->
-      <section class="card">
+      <section :class="['card', { 'admin-overview': auth.isAdmin }]">
         <div class="list-head">
           <h3>政策速览</h3>
-          <span class="muted tiny">
+          <span class="muted tiny inline-stat">
             {{ health?.document_count ?? 0 }} 份文件 · {{ health?.chunk_count ?? 0 }} 个片段
           </span>
         </div>
         <AutoScrollList v-if="documents.length">
-          <div
-            v-for="doc in documents"
-            :key="doc.id"
-            class="row"
-            role="button"
-            tabindex="0"
-            :title="`去「政策知识库」查看 ${doc.title}`"
-            @click="go('/library')"
-            @keydown.enter="go('/library')"
-            @keydown.space.prevent="go('/library')"
-          >
-            <div class="grow">
-              <div class="item-title">{{ doc.title }}</div>
-              <div class="muted tiny">
-                {{ doc.department ?? '未标注部门' }}
-                <template v-if="doc.academic_year"> · {{ doc.academic_year }}</template>
-              </div>
-            </div>
-            <span
-              v-if="doc.effective_status !== 'unknown'"
-              class="tag"
-              :class="doc.effective_status === 'active' ? 'met' : 'plain'"
+          <div :class="['overview-rows', { 'overview-grid': auth.isAdmin }]">
+            <div
+              v-for="doc in documents"
+              :key="doc.id"
+              class="row"
+              role="button"
+              tabindex="0"
+              :title="`去「政策知识库」查看 ${doc.title}`"
+              @click="go('/library')"
+              @keydown.enter="go('/library')"
+              @keydown.space.prevent="go('/library')"
             >
-              {{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}
-            </span>
+              <div class="grow">
+                <div class="item-title">{{ doc.title }}</div>
+                <div class="muted tiny">
+                  {{ doc.department ?? '未标注部门' }}
+                  <template v-if="doc.academic_year"> · {{ doc.academic_year }}</template>
+                </div>
+              </div>
+              <span
+                v-if="doc.effective_status !== 'unknown'"
+                class="tag"
+                :class="doc.effective_status === 'active' ? 'met' : 'plain'"
+              >
+                {{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}
+              </span>
+            </div>
           </div>
         </AutoScrollList>
         <p v-else class="empty">{{ loading ? '读取中…' : '知识库还没有文件。' }}</p>
@@ -639,6 +640,48 @@ function goCalendar(item: CalendarItem) {
 .list-head > .more {
   margin-left: auto;
   margin-top: 0;
+}
+
+/* R30：标题旁的统计紧贴标题，不再被 margin-left:auto 推到卡片最右。 */
+.list-head > .inline-stat {
+  margin-left: 0;
+  text-align: left;
+}
+
+.overview-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 管理员工作台用两列铺满原先的空白；普通学生页保持原单列。 */
+.admin-updates .update-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px var(--space-3);
+}
+.admin-updates .update-main {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.admin-overview .overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  align-items: start;
+}
+/* 两列共 5 行即可展示全部 10 条，不再需要固定 268px 滚动而裁掉首行。 */
+.admin-overview :deep(.scroll-box) {
+  max-height: 420px;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+@media (max-width: 1000px) {
+  .admin-updates .update-grid,
+  .admin-overview .overview-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .agenda-grid {
