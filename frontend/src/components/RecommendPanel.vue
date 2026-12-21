@@ -381,7 +381,7 @@ async function confirmPlan() {
   flex: 1;
   min-width: 160px;
   margin: 0;
-  font-size: 14px;
+  font-size: 17px;
   line-height: 1.5;
 }
 
@@ -438,7 +438,7 @@ async function confirmPlan() {
 
 .rec-card-head h4 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 17px;
   line-height: 1.45;
   flex: 1;
   min-width: 0;

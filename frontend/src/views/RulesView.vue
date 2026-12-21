@@ -729,7 +729,7 @@ onMounted(loadDocuments)
 
 .rule-editor h4 {
   margin: 0 0 var(--space-2);
-  font-size: 13px;
+  font-size: 16.5px;
 }
 
 .editor-grid {

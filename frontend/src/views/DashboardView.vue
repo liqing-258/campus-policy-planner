@@ -504,7 +504,7 @@ function goCalendar(item: CalendarItem) {
 
 .hero-text h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 24px;
 }
 
 .hero-hint {
@@ -692,7 +692,7 @@ function goCalendar(item: CalendarItem) {
 
 .agenda-h {
   margin: 0 0 var(--space-1);
-  font-size: 12px;
+  font-size: 15.5px;
   color: var(--c-text-2);
   font-weight: 600;
 }
@@ -723,7 +723,7 @@ function goCalendar(item: CalendarItem) {
 .atitle {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 15.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -743,7 +743,7 @@ function goCalendar(item: CalendarItem) {
 }
 
 .undated-head strong {
-  font-size: 12.5px;
+  font-size: 15px;
   color: var(--c-unknown);
 }
 
@@ -812,7 +812,7 @@ function goCalendar(item: CalendarItem) {
 
 /* 行内标题在 hover 时把颜色提亮 + 显示箭头，暗示"可以点" */
 .row .item-title {
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.5;
   transition: color 0.14s ease;
 }
@@ -872,7 +872,7 @@ function goCalendar(item: CalendarItem) {
   gap: 2px;
 }
 .update-title {
-  font-size: 12.5px;
+  font-size: 15.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

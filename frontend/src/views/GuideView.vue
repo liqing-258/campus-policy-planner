@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
 }
 
 .category-body strong {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--c-text);
 }
 
@@ -513,14 +513,14 @@ onBeforeUnmount(() => {
 }
 
 .category-count {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--c-text-2);
   white-space: nowrap;
 }
 
 .category-count-extra {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--c-dim);
   white-space: nowrap;
@@ -571,14 +571,14 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.4;
   color: var(--c-text);
 }
 
 /* 小标题里的“N 项”计数也跟着大一号，但仍轻于主标题 */
 .block-title .tiny {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .note-line {
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
 }
 
 .item-card.compact .item-title {
-  font-size: 14.5px;
+  font-size: 16.5px;
   font-weight: 600;
 }
 
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
 }
 
 .item-head strong {
-  font-size: 16.5px;
+  font-size: 18.5px;
   line-height: 1.45;
   color: var(--c-text);
 }

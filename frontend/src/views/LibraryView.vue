@@ -1291,7 +1291,7 @@ function search() {
 .related-block h4,
 .chunk-list > h4 {
   margin: 0 0 var(--space-2);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.4;
   color: var(--c-text);
   font-weight: 600;
@@ -1345,7 +1345,7 @@ function search() {
 }
 .prompt-head {
   margin: 0 0 var(--space-2);
-  font-size: 12.5px;
+  font-size: 15px;
 }
 .prompt-list {
   list-style: none;

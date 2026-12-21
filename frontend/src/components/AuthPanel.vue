@@ -649,7 +649,7 @@ function fillDemo(which: 'student' | 'admin') {
 
 .done-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--c-met);
 }

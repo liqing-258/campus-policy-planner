@@ -227,10 +227,10 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--c-bo
 .edit-card { border-color: var(--c-primary); }
 .review-list { max-height: 460px; overflow: auto; }
 .review-row { padding: 9px 0; border-bottom: 1px solid var(--c-border); }
-.review-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 13px; }
-.review-head strong { min-width: 240px; }
+.review-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 15px; }
+.review-head strong { min-width: 240px; font-size: 16.5px; }
 .profile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-details summary { cursor: pointer; color: var(--c-primary); margin: 8px 0 12px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--c-primary); margin: 8px 0 12px; font-size: 14.5px; }
 .actions { display: flex; gap: 8px; margin-top: 10px; }
 @media (max-width: 820px) { .form-grid, .form-grid.four { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .form-grid, .form-grid.four { grid-template-columns: 1fr; } table { display: block; overflow-x: auto; white-space: nowrap; } }

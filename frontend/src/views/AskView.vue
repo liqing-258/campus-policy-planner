@@ -1128,7 +1128,7 @@ onBeforeUnmount(() => {
 
 .chat-title h2 {
   margin: 0 0 3px;
-  font-size: 17px;
+  font-size: 21px;
 }
 
 .chat-title p {
@@ -1203,7 +1203,7 @@ onBeforeUnmount(() => {
 
 .hello h3 {
   margin: 0 0 var(--space-2);
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .hello-points {
@@ -1364,7 +1364,7 @@ onBeforeUnmount(() => {
 
 .sec-title {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 13px;
+  font-size: 16.5px;
   color: var(--c-text-2);
   font-weight: 600;
 }
@@ -1803,7 +1803,7 @@ onBeforeUnmount(() => {
 }
 
 .h-title {
-  font-size: 12.5px;
+  font-size: 15.5px;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1842,7 +1842,7 @@ onBeforeUnmount(() => {
 }
 
 .suggest-label {
-  font-size: 11.5px;
+  font-size: 13.5px;
   color: var(--c-text-2);
 }
 

@@ -324,7 +324,7 @@ onMounted(async () => {
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  font-size: 14px;
+  font-size: 18px;
   color: var(--c-text);
 }
 
@@ -373,7 +373,7 @@ onMounted(async () => {
 }
 
 .fav-title {
-  font-size: 14.5px;
+  font-size: 17px;
   line-height: 1.4;
   color: var(--c-text);
 }

@@ -353,7 +353,7 @@ onMounted(loadPlans)
 }
 
 .plan-title {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
   margin-bottom: var(--space-1);
 }
@@ -424,7 +424,7 @@ onMounted(loadPlans)
 }
 
 .group-head {
-  font-size: 13px;
+  font-size: 16px;
   margin: 0 0 var(--space-2);
   color: var(--c-text-2);
   font-weight: 600;
@@ -465,7 +465,7 @@ onMounted(loadPlans)
 }
 
 .task-title {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
 }
 

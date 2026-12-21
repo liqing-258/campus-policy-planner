@@ -1226,7 +1226,7 @@ function completenessPct(value: number) {
 }
 
 .card-head h3 {
-  font-size: 14.5px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -1239,7 +1239,7 @@ function completenessPct(value: number) {
 }
 
 .sub-title {
-  font-size: 12px;
+  font-size: 15.5px;
   color: var(--c-text-2);
   margin-bottom: 8px;
   letter-spacing: 0.2px;
@@ -1296,7 +1296,7 @@ function completenessPct(value: number) {
 }
 
 .kpi-label {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--c-text-2);
 }
 
@@ -1971,7 +1971,7 @@ function completenessPct(value: number) {
 
 .fb-block h4 {
   margin: 0 0 4px;
-  font-size: 12px;
+  font-size: 16px;
   color: var(--c-text-2);
 }
 

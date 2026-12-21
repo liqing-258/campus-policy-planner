@@ -241,9 +241,6 @@ async function saveProfile() {
 
     <section v-if="!auth.isAdmin" class="card student-record-card">
       <h3>学生资料 <span class="tag plain">学籍基本资料</span></h3>
-      <p class="muted small">
-        个人基本资料，由本人填写并独立保存；与账号显示名称、下方“我的学生画像”（用于资格匹配）互不混用。
-      </p>
       <div class="record-grid">
         <label class="record-field" for="record-full-name">
           <span>姓名</span>
@@ -287,7 +284,7 @@ async function saveProfile() {
           <input id="record-hometown" v-model="recordForm.hometown" maxlength="128" placeholder="如：江苏省南京市" />
         </label>
         <label class="record-field" for="record-political-status">
-          <span>身份（政治面貌）</span>
+          <span>政治面貌</span>
           <select id="record-political-status" v-model="recordForm.political_status">
             <option value="">未填写</option>
             <option value="群众">群众</option>
@@ -310,7 +307,6 @@ async function saveProfile() {
 
     <section v-if="!auth.isAdmin" class="card student-portrait-card">
       <h3>我的学生画像 <span class="tag plain">资格匹配用</span></h3>
-      <p class="muted small">只用于下次在“资格匹配”里复用；留空的字段会作为缺少信息处理，不会被当成“不符合”。不存在自动提交或资格认定。</p>
       <ProfileFields v-model="profileForm" />
       <div class="actions">
         <button class="btn" :disabled="savingProfile" @click="saveProfile">{{ savingProfile ? '保存中…' : '保存我的画像' }}</button>
@@ -327,7 +323,7 @@ async function saveProfile() {
 .account-auth-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
+  align-items: start;
   gap: 16px;
   margin-bottom: 16px;
 }

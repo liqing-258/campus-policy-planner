@@ -1301,7 +1301,7 @@ function kindLabel(item: CalendarItem): string {
 }
 
 .wcol-head strong {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--c-text);
 }
 
@@ -1351,7 +1351,7 @@ function kindLabel(item: CalendarItem): string {
 }
 
 .wcard-title {
-  font-size: 11.5px;
+  font-size: 14.5px;
   line-height: 1.4;
   margin: 2px 0;
   word-break: break-word;
@@ -1437,7 +1437,7 @@ function kindLabel(item: CalendarItem): string {
 }
 
 .ltitle {
-  font-size: 13px;
+  font-size: 15.5px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1464,7 +1464,7 @@ function kindLabel(item: CalendarItem): string {
 
 .side-head h3 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 18px;
 }
 
 .tiny-btn {
@@ -1516,7 +1516,7 @@ function kindLabel(item: CalendarItem): string {
 }
 
 .dtitle {
-  font-size: 12.5px;
+  font-size: 14.5px;
   line-height: 1.45;
 }
 
@@ -1568,7 +1568,7 @@ function kindLabel(item: CalendarItem): string {
 
 .detail-title {
   margin: var(--space-1) 0 var(--space-2);
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -1720,7 +1720,7 @@ function kindLabel(item: CalendarItem): string {
 }
 
 .utitle {
-  font-size: 12px;
+  font-size: 14.5px;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;

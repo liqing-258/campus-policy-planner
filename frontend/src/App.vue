@@ -347,7 +347,7 @@ const initials = computed(() => (auth.displayName || '?').slice(0, 1).toUpperCas
 }
 
 .page-title {
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--c-text-2);
 }
 
@@ -431,7 +431,7 @@ nav {
 }
 
 .nav-title {
-  font-size: 11.5px;
+  font-size: 12.5px;
   letter-spacing: 0.6px;
   color: var(--c-dim);
   padding: 12px 10px 4px;

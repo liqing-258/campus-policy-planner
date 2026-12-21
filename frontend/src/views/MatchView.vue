@@ -964,7 +964,7 @@ watch(
 
 .sub {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .profile-grid {
@@ -981,7 +981,7 @@ watch(
 
 .group-label {
   margin: 0 0 var(--space-1);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--c-text-2);
 }
@@ -1048,7 +1048,7 @@ watch(
 }
 .match-empty-title {
   margin: 0 0 var(--space-2);
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--c-text);
 }
@@ -1193,7 +1193,7 @@ watch(
 }
 
 .group-title {
-  font-size: 14px;
+  font-size: 18px;
   margin-bottom: var(--space-3);
 }
 

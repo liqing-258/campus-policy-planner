@@ -293,7 +293,7 @@ watch(itemKey, load)
 
 .item-head h2 {
   margin: 0 0 var(--space-2);
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.35;
 }
 
@@ -331,7 +331,7 @@ watch(itemKey, load)
   border: none;
   background: none;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 500;
   color: var(--c-primary);
   text-align: left;
@@ -378,14 +378,14 @@ watch(itemKey, load)
 /* R32：与指南首页的小标题一起放大，覆盖条件/材料/步骤/常见问题/原文/同类事项等所有分区。 */
 .section-card h3,
 .action-card h3 {
-  font-size: 17.5px;
+  font-size: 19px;
   line-height: 1.45;
 }
 
 .section-meta {
   margin-left: auto;
   color: var(--c-dim);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -505,7 +505,7 @@ watch(itemKey, load)
   border-bottom: 1px dashed var(--c-border);
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--c-text-2);
   text-align: left;
   cursor: pointer;

@@ -22,7 +22,7 @@ RECORD_FIELDS = (
     "full_name", "student_no", "gender", "grade", "enrollment_year", "college",
     "major", "class_name", "hometown", "political_status", "birth_date",
 )
-LABELS = ("姓名", "学号", "性别", "年级", "入学年份", "学院", "专业", "班级", "籍贯", "身份（政治面貌）", "出生日期")
+LABELS = ("姓名", "学号", "性别", "年级", "入学年份", "学院", "专业", "班级", "籍贯", "政治面貌", "出生日期")
 NEW_RECORD = {
     "full_name": "林晓雨",
     "student_no": "20230318",
@@ -105,14 +105,14 @@ def main() -> int:
         recordHasGpa:record.innerText.includes('平均学分绩点') || !!record.querySelector('[id*="gpa"],[placeholder*="3.2"]'),
         portraitGpa:portrait?.querySelector('input[placeholder*="3.2"]')?.value||'',
         portraitMajor:portrait?.querySelector('.pf-field:nth-child(7) input')?.value ?? null,
-        notice:record.querySelector('p.muted')?.innerText||'',
         overflow:document.documentElement.scrollWidth-window.innerWidth,
       };
     })()""")
     check("个人资料页新增独立“学生资料”卡，含全部指定字段及身份选项",
           data["recordTitle"].startswith("学生资料") and "学籍基本资料" in data["recordTitle"]
           and all(x in data["labels"] for x in LABELS) and data["recordFields"] == 11
-          and data["labels"].index("身份（政治面貌）") >= 0,
+          and data["labels"].index("政治面貌") >= 0
+          and not "身份（政治面貌）" in data["labels"],
           str(data["labels"]))
     id_to_field = {
         "record-full-name": "full_name", "record-student-no": "student_no",
@@ -134,8 +134,8 @@ def main() -> int:
     check("学生资料与下方我的学生画像分区明确、数据不混用",
           "我的学生画像" in data["portraitTitle"] and "资格匹配用" in data["portraitTitle"]
           and data["portraitFields"] == 9 and not data["recordHasGpa"]
-          and data["portraitGpa"] == "" and data["portraitMajor"] == ""
-          and "独立保存" in data["notice"], str({k: data[k] for k in ("portraitTitle", "portraitFields", "portraitGpa", "portraitMajor")}))
+          and data["portraitGpa"] == "" and data["portraitMajor"] == "",
+          str({k: data[k] for k in ("recordTitle", "portraitTitle", "portraitFields", "portraitGpa", "portraitMajor")}))
     check("1440×900 个人资料页无横向溢出", data["overflow"] <= 2, str(data["overflow"]))
     c.shot(str(OUT / "01-account-student-record.png"), full=False)
     c.eval("document.querySelector('.student-record-card')?.scrollIntoView({block:'start'}); true")

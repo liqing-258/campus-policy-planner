@@ -143,13 +143,19 @@ h3 {
 }
 
 h1 {
-  font-size: 26px;
+  font-size: 28px;
 }
 h2 {
-  font-size: 20px;
+  font-size: 24px;
 }
 h3 {
-  font-size: 14.5px;
+  font-size: 18px;
+}
+h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 a {
@@ -203,7 +209,7 @@ a {
 
 .page-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 21px;
 }
 
 .page-head .sub {
@@ -652,7 +658,7 @@ table tbody tr:last-child td {
 }
 
 .mini-list .item-title {
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.5;
 }
 

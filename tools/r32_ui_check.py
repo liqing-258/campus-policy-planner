@@ -71,18 +71,21 @@ def main() -> int:
       const g=document.querySelector('.account-auth-grid');
       const a=[...g.children].map(e=>{const r=e.getBoundingClientRect(); return {title:e.querySelector('h3')?.innerText.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};});
       const gr=g.getBoundingClientRect(), page=document.querySelector('.account-page').getBoundingClientRect();
+      const ac=g.children[0], ar=ac.getBoundingClientRect();
+      const accountBlank=Math.round(ar.bottom-Math.max(...[...ac.children].map(e=>e.getBoundingClientRect().bottom)));
       return {cards:a, gap: Math.round(window.innerWidth-gr.right), pageWidth:page.width,
+              accountBlank,
               gridWidth:gr.width, cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,
               overflow:document.documentElement.scrollWidth-window.innerWidth,
               recordBelow:document.querySelector('.student-record-card').getBoundingClientRect().top >= Math.max(...a.map(x=>x.bottom))-1};
     })()""")
     ac = account["cards"]
-    check("1680 宽个人页：账号信息、修改密码同排两列且等宽等高",
+    check("1680 宽个人页：账号信息、修改密码同排两列等宽；账号信息卡按内容收紧、不被拉高",
           len(ac) == 2 and ac[0]["title"] == "账号信息" and ac[1]["title"] == "修改密码"
           and abs(ac[0]["top"] - ac[1]["top"]) <= 1 and ac[0]["right"] < ac[1]["left"]
           and abs(ac[0]["width"] - ac[1]["width"]) <= 1 and ac[0]["width"] > 600
-          and abs(ac[0]["height"] - ac[1]["height"]) <= 1,
-          str(ac))
+          and ac[0]["height"] < ac[1]["height"] - 30 and account["accountBlank"] <= 36,
+          str({"cards": ac, "accountBlank": account["accountBlank"]}))
     check("个人页向右铺满原空白区，下方学生资料仍顺排且无横向溢出",
           account["cols"] == 2 and account["gridWidth"] > 1300 and 0 <= account["gap"] <= 40
           and account["recordBelow"] and account["overflow"] <= 2,
@@ -136,9 +139,11 @@ def main() -> int:
       return {block:titles, blockSizes:[...new Set(titles)], item:one('.item-head strong'),
         category:one('.category-body strong'), compact:one('.item-card.compact .item-title')};
     })()""")
-    check("指南首页小标题已放大：区块标题17px/事项标题16.5px/分类16px/常用事项14.5px",
-          initial_type["blockSizes"] == ["17px"] and initial_type["item"] == "16.5px"
-          and initial_type["category"] == "16px" and initial_type["compact"] == "14.5px",
+    check("指南首页小标题已放大（不低于 R32 的17/16.5/16/14.5；R33 后继续加大）",
+          all(float(x.replace("px", "")) >= 17 for x in initial_type["blockSizes"])
+          and float(initial_type["item"].replace("px", "")) >= 16.5
+          and float(initial_type["category"].replace("px", "")) >= 16
+          and float(initial_type["compact"].replace("px", "")) >= 14.5,
           str(initial_type))
 
     # 延迟 /guides/items 的响应，使 loading 窗口可观测；同时用 MutationObserver 监视是否曾撤掉列表/出现 loading 文案。
@@ -210,8 +215,9 @@ def main() -> int:
           "6 项" in full["title"] and full["cards"] == 6 and full["btnText"] == "清空"
           and full["btnW"] >= 80 and full["btnH"] >= 40 and float(full["btnFont"].replace("px", "")) >= 14
           and full["overflow"] <= 2, str(full))
-    check("搜索结果页区块标题17px、事项标题16.5px保持放大",
-          full["blockFont"] == "17px" and full["itemFont"] == "16.5px")
+    check("搜索结果页区块标题≥17px、事项标题≥16.5px保持放大",
+          float(full["blockFont"].replace("px", "")) >= 17
+          and float(full["itemFont"].replace("px", "")) >= 16.5)
     c.shot(str(OUT / "04-guides-search-scholarship-button-and-fonts.png"), full=False)
 
     # 清空按钮可点击，回到全部34项/分类总览
@@ -236,9 +242,12 @@ def main() -> int:
         meta:getComputedStyle(document.querySelector('.section-meta')).fontSize, rel:[...new Set(rel)],
         overflow:document.documentElement.scrollWidth-window.innerWidth};
     })()""")
-    check("指南详情所有分区小标题（条件/材料/步骤/原文/同类事项等）均为17.5px，主标题22px",
-          detail["count"] >= 4 and detail["sizes"] == ["17.5px"] and detail["h2"] == "22px"
-          and detail["meta"] == "12px" and detail["rel"] == ["14px"] and detail["overflow"] <= 2,
+    check("指南详情所有分区小标题≥17.5px、主标题≥22px并保持统一",
+          detail["count"] >= 4 and all(float(x.replace("px", "")) >= 17.5 for x in detail["sizes"])
+          and float(detail["h2"].replace("px", "")) >= 22
+          and float(detail["meta"].replace("px", "")) >= 12
+          and all(float(x.replace("px", "")) >= 14 for x in detail["rel"])
+          and detail["overflow"] <= 2,
           str(detail))
     c.shot(str(OUT / "05-guide-detail-all-headings-larger.png"), full=False)
 
@@ -260,8 +269,9 @@ def main() -> int:
     mobile_guides = c.eval("""(() => ({overflow:document.documentElement.scrollWidth-window.innerWidth,
       btns:[...document.querySelectorAll('.search-row .btn')].map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}),
       titleFont:getComputedStyle(document.querySelector('.item-head strong')).fontSize}))()""")
-    check("390px 指南搜索含放大按钮无横向溢出（标题16.5px保持）",
-          mobile_guides["overflow"] <= 2 and mobile_guides["titleFont"] == "16.5px", str(mobile_guides))
+    check("390px 指南搜索含放大按钮无横向溢出（标题≥16.5px保持）",
+          mobile_guides["overflow"] <= 2
+          and float(mobile_guides["titleFont"].replace("px", "")) >= 16.5, str(mobile_guides))
     c.send("Emulation.setDeviceMetricsOverride",
            {"width": 1680, "height": 1002, "deviceScaleFactor": 1, "mobile": False})
 
