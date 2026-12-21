@@ -27,8 +27,12 @@ const error = ref('')
 
 const activeCategory = ref('')
 const keyword = ref('')
+// 真正驱动“筛选态/列表标题”的关键词：只有新结果到达时才一起切换，
+// 避免敲下第一个字就先撤掉整页目录、列表又变 loading 的闪动（R32）。
+const appliedKeyword = ref('')
 
 let searchTimer: number | undefined
+let itemRequestSeq = 0
 
 const categories = computed<GuideCategory[]>(() => overview.value?.categories ?? [])
 const recommended = computed(() => overview.value?.recommended ?? [])
@@ -38,10 +42,10 @@ const activeCategoryData = computed(
   () => categories.value.find((item) => item.id === activeCategory.value) ?? null,
 )
 
-const filtering = computed(() => Boolean(activeCategory.value || keyword.value.trim()))
+const filtering = computed(() => Boolean(activeCategory.value || appliedKeyword.value.trim()))
 
 const listTitle = computed(() => {
-  if (keyword.value.trim()) return `搜索「${keyword.value.trim()}」`
+  if (appliedKeyword.value.trim()) return `搜索「${appliedKeyword.value.trim()}」`
   if (activeCategoryData.value) return activeCategoryData.value.label
   return '全部事项'
 })
@@ -61,7 +65,7 @@ async function loadOverview() {
   overview.value = await api.get<GuideOverview>('/guides')
 }
 
-async function loadItems() {
+async function loadItems(ticket: number) {
   const params = new URLSearchParams({ page: '1', page_size: '100' })
   if (activeCategory.value) params.set('category', activeCategory.value)
   const query = keyword.value.trim()
@@ -69,35 +73,42 @@ async function loadItems() {
   const data = await api.get<{ items: GuideCard[]; total: number }>(
     `/guides/items?${params.toString()}`,
   )
+  // 只接受最后一次请求，避免慢的旧关键词结果覆盖新关键词。
+  if (ticket !== itemRequestSeq) return false
   items.value = data.items
   totalItems.value = data.total
+  appliedKeyword.value = query
+  return true
 }
 
 async function bootstrap() {
   loading.value = true
   error.value = ''
+  const ticket = ++itemRequestSeq
   try {
-    await Promise.all([loadOverview(), loadItems()])
+    await Promise.all([loadOverview(), loadItems(ticket)])
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '加载失败'
+    if (ticket === itemRequestSeq) error.value = err instanceof Error ? err.message : '加载失败'
   } finally {
-    loading.value = false
+    if (ticket === itemRequestSeq) loading.value = false
   }
 }
 
 async function refreshList() {
+  const ticket = ++itemRequestSeq
   loading.value = true
   error.value = ''
   try {
-    await loadItems()
+    await loadItems(ticket)
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '加载失败'
+    if (ticket === itemRequestSeq) error.value = err instanceof Error ? err.message : '加载失败'
   } finally {
-    loading.value = false
+    if (ticket === itemRequestSeq) loading.value = false
   }
 }
 
 function selectCategory(id: string) {
+  window.clearTimeout(searchTimer)
   activeCategory.value = activeCategory.value === id ? '' : id
   void refreshList()
 }
@@ -109,11 +120,13 @@ function onSearch() {
 }
 
 function clearSearch() {
+  window.clearTimeout(searchTimer)
   keyword.value = ''
   void refreshList()
 }
 
 function resetFilters() {
+  window.clearTimeout(searchTimer)
   activeCategory.value = ''
   keyword.value = ''
   void refreshList()
@@ -124,7 +137,10 @@ function openItem(key: string) {
 }
 
 onMounted(bootstrap)
-onBeforeUnmount(() => window.clearTimeout(searchTimer))
+onBeforeUnmount(() => {
+  window.clearTimeout(searchTimer)
+  itemRequestSeq += 1
+})
 </script>
 
 <template>
@@ -236,7 +252,11 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
         {{ activeCategoryData.note }}
       </p>
 
-      <div v-if="loading" class="empty">正在读取政策原文…</div>
+      <!--
+        R32：已有列表时刷新不清空旧内容。搜索防抖结束发请求，等新结果回来
+        才一次性替换 items 与 appliedKeyword；不要先闪成 loading 空块。
+      -->
+      <div v-if="loading && !items.length" class="empty">正在读取政策原文…</div>
 
       <!-- 空状态三种，必须分开说，否则用户不知道是"没有"还是"坏了" -->
       <div v-else-if="!items.length && activeCategoryData?.empty" class="empty">
@@ -248,7 +268,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
         <router-link class="link" to="/library">去政策知识库</router-link>
       </div>
       <div v-else-if="!items.length" class="empty">
-        没有匹配「{{ keyword }}」的事项。换一个说法，或者
+        没有匹配「{{ appliedKeyword }}」的事项。换一个说法，或者
         <button class="link as-btn" @click="resetFilters">看全部事项</button>。
       </div>
 
@@ -349,7 +369,19 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 
 .search-row input {
   width: 100%;
+  min-width: 0;
+  flex: 1;
   padding-left: 32px;
+}
+
+/* R32：清空搜索按钮更醒目、好点：42px 高、88px 最小宽、14px 文字 */
+.search-row .btn {
+  flex: none;
+  min-width: 88px;
+  min-height: 42px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .chips {
@@ -469,7 +501,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 }
 
 .category-body strong {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--c-text);
 }
 
@@ -481,14 +513,14 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 }
 
 .category-count {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--c-text-2);
   white-space: nowrap;
 }
 
 .category-count-extra {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--c-dim);
   white-space: nowrap;
@@ -539,8 +571,14 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  font-size: 14px;
+  font-size: 17px;
+  line-height: 1.4;
   color: var(--c-text);
+}
+
+/* 小标题里的“N 项”计数也跟着大一号，但仍轻于主标题 */
+.block-title .tiny {
+  font-size: 12.5px;
 }
 
 .note-line {
@@ -603,6 +641,11 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
   font-size: 12.5px;
 }
 
+.item-card.compact .item-title {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
 .item-head {
   display: flex;
   align-items: flex-start;
@@ -611,8 +654,8 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
 }
 
 .item-head strong {
-  font-size: 14.5px;
-  line-height: 1.4;
+  font-size: 16.5px;
+  line-height: 1.45;
   color: var(--c-text);
 }
 

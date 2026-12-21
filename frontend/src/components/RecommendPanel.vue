@@ -62,9 +62,11 @@ onMounted(load)
 
 const summary = computed(() => data.value?.summary ?? null)
 
-/** R26：工作台不再铺开画像完整度提示；其余跨政策提示保留。 */
+/** R26/R32：不铺开画像完整度与“因画像不符未列入”的排除提示，只展示推荐本身。 */
 const visibleNotices = computed(() =>
-  (data.value?.notices ?? []).filter((notice) => notice.code !== 'partial_profile'),
+  (data.value?.notices ?? []).filter(
+    (notice) => notice.code !== 'partial_profile' && notice.code !== 'excluded',
+  ),
 )
 
 /** 筛选条的四个计数与后端 summary 同源，不在前端重数一遍 */
@@ -235,35 +237,6 @@ async function confirmPlan() {
     </p>
     <p v-else class="empty">正在按你的画像筛政策…</p>
 
-    <details v-if="data && (data.excluded.length || data.coverage.length)" class="rec-more">
-      <summary>
-        未推荐 {{ data.excluded.length }} 条 · 覆盖范围 {{ data.coverage.length }} 类
-      </summary>
-      <div class="rec-more-body">
-        <div v-if="data.excluded.length">
-          <h5>没有推荐给你的政策</h5>
-          <ul>
-            <li v-for="item in data.excluded" :key="item.key">
-              <b>{{ item.title }}</b>：{{ item.reason }}
-            </li>
-          </ul>
-        </div>
-        <div>
-          <h5>需求点名的政策落在哪</h5>
-          <ul>
-            <li v-for="row in data.coverage" :key="row.label">
-              <b>{{ row.label }}</b>
-              <span :class="['tag', row.status === 'covered' ? 'plain' : 'unknown']">
-                {{ row.status === 'covered' ? '已覆盖' : row.status === 'missing' ? '知识库未收录' : '本次未进推荐' }}
-              </span>
-              {{ row.note }}
-            </li>
-          </ul>
-        </div>
-      </div>
-    </details>
-
-    <p class="rec-foot muted tiny">{{ data?.disclaimer }}</p>
   </section>
 
   <!-- 草稿预览：确认动作与匹配页同一个接口、同一份 payload 映射 -->
@@ -594,43 +567,6 @@ async function confirmPlan() {
 .rec-hint {
   margin: 0;
   line-height: 1.5;
-}
-
-.rec-more {
-  margin-top: var(--space-3);
-  font-size: 12.5px;
-}
-
-.rec-more summary {
-  cursor: pointer;
-  color: var(--c-text-2);
-}
-
-.rec-more-body {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--c-elev-1);
-}
-
-.rec-more-body h5 {
-  margin: 0 0 6px;
-  font-size: 12.5px;
-  color: var(--c-text);
-}
-
-.rec-more-body ul {
-  margin: 0;
-  padding-left: 1.1em;
-  color: var(--c-text-2);
-  line-height: 1.75;
-}
-
-.rec-foot {
-  margin: var(--space-3) 0 0;
-  line-height: 1.6;
 }
 
 /* ---------- 草稿弹层 ---------- */

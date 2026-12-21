@@ -214,27 +214,30 @@ async function saveProfile() {
       </div>
     </div>
 
-    <section class="card">
-      <h3>账号信息</h3>
-      <p class="muted small">账号 {{ auth.user?.username }} · {{ auth.isAdmin ? '管理员' : '学生' }}。账号名和角色由管理员维护。</p>
-      <div class="row-form">
-        <label for="account-name">显示名称</label>
-        <input id="account-name" v-model="displayName" maxlength="64" class="text-input" />
-        <button class="btn btn-sm" @click="saveName">保存名称</button>
-      </div>
-      <p v-if="nameMsg" class="ok-line">{{ nameMsg }}</p>
-      <p v-if="nameErr" class="err-line">{{ nameErr }}</p>
-    </section>
+    <!-- R32：账号信息与修改密码并排两列，填满原来右侧空着的宽度；窄屏再落回单列。 -->
+    <div class="account-auth-grid">
+      <section class="card">
+        <h3>账号信息</h3>
+        <p class="muted small">账号 {{ auth.user?.username }} · {{ auth.isAdmin ? '管理员' : '学生' }}。账号名和角色由管理员维护。</p>
+        <div class="row-form">
+          <label for="account-name">显示名称</label>
+          <input id="account-name" v-model="displayName" maxlength="64" class="text-input" />
+          <button class="btn btn-sm" @click="saveName">保存名称</button>
+        </div>
+        <p v-if="nameMsg" class="ok-line">{{ nameMsg }}</p>
+        <p v-if="nameErr" class="err-line">{{ nameErr }}</p>
+      </section>
 
-    <section class="card">
-      <h3>修改密码</h3>
-      <div class="row-form"><label for="pwd-old">当前密码</label><input id="pwd-old" v-model="currentPassword" type="password" autocomplete="current-password" class="text-input" /></div>
-      <div class="row-form"><label for="pwd-new">新密码</label><input id="pwd-new" v-model="newPassword" type="password" autocomplete="new-password" class="text-input" placeholder="至少 6 位" /></div>
-      <div class="row-form"><label for="pwd-confirm">确认新密码</label><input id="pwd-confirm" v-model="confirmPassword" type="password" autocomplete="new-password" class="text-input" /></div>
-      <button class="btn btn-sm" :disabled="!currentPassword || !newPassword" @click="changePassword">更新密码</button>
-      <p v-if="pwdMsg" class="ok-line">{{ pwdMsg }}</p>
-      <p v-if="pwdErr" class="err-line">{{ pwdErr }}</p>
-    </section>
+      <section class="card">
+        <h3>修改密码</h3>
+        <div class="row-form"><label for="pwd-old">当前密码</label><input id="pwd-old" v-model="currentPassword" type="password" autocomplete="current-password" class="text-input" /></div>
+        <div class="row-form"><label for="pwd-new">新密码</label><input id="pwd-new" v-model="newPassword" type="password" autocomplete="new-password" class="text-input" placeholder="至少 6 位" /></div>
+        <div class="row-form"><label for="pwd-confirm">确认新密码</label><input id="pwd-confirm" v-model="confirmPassword" type="password" autocomplete="new-password" class="text-input" /></div>
+        <button class="btn btn-sm" :disabled="!currentPassword || !newPassword" @click="changePassword">更新密码</button>
+        <p v-if="pwdMsg" class="ok-line">{{ pwdMsg }}</p>
+        <p v-if="pwdErr" class="err-line">{{ pwdErr }}</p>
+      </section>
+    </div>
 
     <section v-if="!auth.isAdmin" class="card student-record-card">
       <h3>学生资料 <span class="tag plain">学籍基本资料</span></h3>
@@ -320,7 +323,15 @@ async function saveProfile() {
 </template>
 
 <style scoped>
-.account-page { max-width: 1040px; }
+.account-page { max-width: 1480px; }
+.account-auth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.account-auth-grid > .card { margin-bottom: 0; }
 .card { margin-bottom: 16px; }
 .row-form { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 10px 0; }
 .row-form label { color: var(--c-text-2); font-size: 13px; }
@@ -359,4 +370,8 @@ async function saveProfile() {
 @media (max-width: 820px) { .record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .record-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .row-form { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) {
+  .account-auth-grid { grid-template-columns: 1fr; gap: 0; margin-bottom: 0; }
+  .account-auth-grid > .card { margin-bottom: 16px; }
+}
 </style>
