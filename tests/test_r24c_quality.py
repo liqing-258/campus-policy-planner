@@ -70,7 +70,8 @@ def test_unverified_status_is_visible_and_conflict_does_not_pick_version(app):
         ev = build_evidence(candidates)
         prompt = build_user_prompt("奖学金申请条件与材料", candidates)
         conflict = versions.detect(candidates)[0]
-    assert "效力未核实" in ev
+    assert "未标注正式发布日期与生效/替代依据" in ev
+    assert "效力未核实" not in ev  # R28：界面不再使用这个旧标签
     assert "【版本冲突提示】" in prompt
     assert "不能仅按文件名年份自行选择" in conflict["hint"]
     assert "较新且有效的一份为准" not in conflict["hint"]

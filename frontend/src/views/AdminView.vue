@@ -52,6 +52,7 @@ import {
 } from '../api/client'
 import {
   CORRECTION_TARGET_LABEL,
+  EFFECTIVE_LABEL,
   FEEDBACK_REASON_LABEL,
   FEEDBACK_STATUS_LABEL,
   formatTime,
@@ -1143,7 +1144,10 @@ function completenessPct(value: number) {
             <h4>相关政策文件</h4>
             <p class="muted">
               《{{ item.context.document.title }}》
-              <span class="tag plain">{{ item.context.document.effective_status }}</span>
+              <span
+                v-if="item.context.document.effective_status !== 'unknown'"
+                class="tag plain"
+              >{{ EFFECTIVE_LABEL[item.context.document.effective_status] ?? item.context.document.effective_status }}</span>
               <template v-if="item.context.document.academic_year">
                 · {{ item.context.document.academic_year }}
               </template>

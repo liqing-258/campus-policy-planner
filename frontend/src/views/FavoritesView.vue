@@ -12,7 +12,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type FavoriteItem, type FavoriteList, type FavoriteTarget } from '../api/client'
 import { useFavoriteStore } from '../stores/favorites'
-import { EFFECTIVE_LABEL, FAVORITE_TARGET_LABEL, formatTime, truncate } from '../utils/format'
+import {
+  EFFECTIVE_LABEL,
+  FAVORITE_TARGET_LABEL,
+  formatTime,
+  normalizeUnverifiedWording,
+  truncate,
+} from '../utils/format'
 import UiIcon from '../components/UiIcon.vue'
 
 const router = useRouter()
@@ -102,7 +108,7 @@ function openDetail(item: FavoriteItem) {
 /** 问答收藏的摘要：优先问题，其次回答正文。 */
 function summaryOf(item: FavoriteItem): string {
   if (item.target_type === 'qa') {
-    return item.answer ?? item.question ?? ''
+    return normalizeUnverifiedWording(item.answer ?? item.question ?? '')
   }
   return ''
 }
@@ -208,7 +214,7 @@ onMounted(async () => {
                 <template v-if="item.document">{{ item.document.title }}</template>
                 <template v-else>未关联政策文件</template>
               </span>
-              <span class="meta-item">
+              <span v-if="item.effective_status !== 'unknown'" class="meta-item">
                 <span class="meta-label">有效状态</span>
                 <span :class="['tag', statusTone(item.effective_status)]">
                   {{ statusLabel(item.effective_status) }}

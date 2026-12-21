@@ -84,6 +84,12 @@ const uploadMeta = ref({
 })
 const effectiveOptions = Object.keys(EFFECTIVE_LABEL)
 
+/** R28：未标注(unknown)的文件不在任何界面显示“效力未核实”/状态占位，直接省略。 */
+function effectiveLabel(status: string | null | undefined): string {
+  if (!status || status === 'unknown') return ''
+  return EFFECTIVE_LABEL[status] ?? status
+}
+
 function resetUploadMeta() {
   uploadMeta.value = { academic_year: '', published_at: '', effective_status: '' }
 }
@@ -485,7 +491,7 @@ function search() {
         <label class="field">
           <span>有效状态</span>
           <select v-model="uploadMeta.effective_status" class="meta-input">
-            <option value="">未核实</option>
+            <option value="">暂不标注</option>
             <option v-for="s in effectiveOptions" :key="s" :value="s">
               {{ EFFECTIVE_LABEL[s] }}
             </option>
@@ -524,7 +530,7 @@ function search() {
               <span class="tag plain">主题相同</span>
             </label>
             <span class="muted tiny">
-              {{ c.published_at ?? '发布日期未知' }} · {{ EFFECTIVE_LABEL[c.effective_status] ?? c.effective_status }}
+              {{ c.published_at ?? '发布日期未知' }}<template v-if="effectiveLabel(c.effective_status)"> · {{ effectiveLabel(c.effective_status) }}</template>
             </span>
           </li>
           <li v-for="c in uploadPrompt.weak" :key="c.document_id" class="prompt-item">
@@ -534,7 +540,7 @@ function search() {
               <span class="tag plain">标题高度相似</span>
             </label>
             <span class="muted tiny">
-              {{ c.published_at ?? '发布日期未知' }} · {{ EFFECTIVE_LABEL[c.effective_status] ?? c.effective_status }}
+              {{ c.published_at ?? '发布日期未知' }}<template v-if="effectiveLabel(c.effective_status)"> · {{ effectiveLabel(c.effective_status) }}</template>
             </span>
           </li>
         </ul>
@@ -609,8 +615,11 @@ function search() {
                   </span>
                   <!-- unknown 用中性灰：把它染成绿色会被读成"已经确认有效"，
                        而这一列的诚实含义是"上传时没标，系统不知道" -->
-                  <span :class="['tag', doc.effective_status === 'active' ? 'met' : 'plain']">
-                    {{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}
+                  <span
+                    v-if="effectiveLabel(doc.effective_status)"
+                    :class="['tag', doc.effective_status === 'active' ? 'met' : 'plain']"
+                  >
+                    {{ effectiveLabel(doc.effective_status) }}
                   </span>
                 </div>
               </td>
@@ -693,11 +702,11 @@ function search() {
                   <div><dt>发布日期</dt><dd class="mono">{{ doc.published_at ?? '未标注' }}</dd></div>
                   <div><dt>适用学年</dt><dd class="mono">{{ doc.academic_year ?? '未标注' }}</dd></div>
                   <div><dt>文件版本</dt><dd>{{ doc.version_label ?? '未标注' }}</dd></div>
-                  <div>
+                  <div v-if="effectiveLabel(doc.effective_status)">
                     <dt>当前有效状态</dt>
                     <dd>
                       <span :class="['tag', doc.effective_status === 'active' ? 'met' : 'plain']">
-                        {{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}
+                        {{ effectiveLabel(doc.effective_status) }}
                       </span>
                     </dd>
                   </div>
@@ -748,7 +757,7 @@ function search() {
                         @click="openVersion(v)"
                         @keydown.enter="openVersion(v)"
                       >
-                        <span class="tag plain">{{ EFFECTIVE_LABEL[v.effective_status] ?? v.effective_status }}</span>
+                        <span v-if="effectiveLabel(v.effective_status)" class="tag plain">{{ effectiveLabel(v.effective_status) }}</span>
                         <strong>{{ v.title }}</strong>
                         <span class="muted tiny mono">
                           {{ v.published_at ?? '发布日期未知' }}
@@ -806,7 +815,7 @@ function search() {
                       @click="openDocById(r.id)"
                       @keydown.enter="openDocById(r.id)"
                     >
-                      <span class="tag plain">{{ EFFECTIVE_LABEL[r.effective_status] ?? r.effective_status }}</span>
+                      <span v-if="effectiveLabel(r.effective_status)" class="tag plain">{{ effectiveLabel(r.effective_status) }}</span>
                       <strong>{{ r.title }}</strong>
                       <span class="open-hint">打开 →</span>
                     </li>

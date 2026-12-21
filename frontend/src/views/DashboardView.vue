@@ -381,9 +381,11 @@ function goCalendar(item: CalendarItem) {
             <span class="muted tiny">
               {{ item.change_summary }}
               · 发布 {{ item.published_at ?? '日期未知' }}
-              · <span :class="['tag', item.effective_status === 'active' ? 'met' : 'plain']">
-                {{ EFFECTIVE_LABEL[item.effective_status] ?? item.effective_status }}
-              </span>
+              <template v-if="item.effective_status !== 'unknown'">
+                · <span :class="['tag', item.effective_status === 'active' ? 'met' : 'plain']">
+                  {{ EFFECTIVE_LABEL[item.effective_status] ?? item.effective_status }}
+                </span>
+              </template>
               <template v-if="item.version_count > 1"> · 共 {{ item.version_count }} 个版本</template>
             </span>
             <span v-if="item.may_affect_plans" class="plan-hint">
@@ -427,7 +429,11 @@ function goCalendar(item: CalendarItem) {
                 <template v-if="doc.academic_year"> · {{ doc.academic_year }}</template>
               </div>
             </div>
-            <span class="tag" :class="doc.effective_status === 'active' ? 'met' : 'plain'">
+            <span
+              v-if="doc.effective_status !== 'unknown'"
+              class="tag"
+              :class="doc.effective_status === 'active' ? 'met' : 'plain'"
+            >
               {{ EFFECTIVE_LABEL[doc.effective_status] ?? doc.effective_status }}
             </span>
           </div>

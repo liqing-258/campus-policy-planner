@@ -64,9 +64,11 @@ import {
   FEEDBACK_REASON_LABEL,
   evidenceLabel,
   formatTime,
+  normalizeUnverifiedWording,
 } from '../utils/format'
 import { fromServerMessage, useQAStore, type QAMessage } from '../stores/qa'
 import FavoriteButton from '../components/FavoriteButton.vue'
+import LogoMark from '../components/LogoMark.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -489,7 +491,7 @@ function stripCitationMarks(text: string): string {
 }
 
 function renderText(raw: string): string {
-  return escapeHtml(stripCitationMarks(raw)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  return escapeHtml(stripCitationMarks(normalizeUnverifiedWording(raw))).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
 }
 
 const answerHtml = computed(() => renderText(answer.value?.answer ?? ''))
@@ -717,7 +719,7 @@ onBeforeUnmount(() => {
         <div class="thread">
           <!-- 首次进入：欢迎区 -->
           <div v-if="firstVisit" class="hello">
-            <span class="hello-mark">知</span>
+            <LogoMark class="hello-logo" :size="46" />
             <h3>校园政策，问一句就够</h3>
             <p class="muted small">回答附政策出处，点开引用即可核对原文。</p>
           </div>
@@ -1200,17 +1202,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.hello-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--grad-brand);
-  color: #fff;
-  font-size: 22px;
-  font-weight: 700;
+.hello-logo {
   margin-bottom: var(--space-3);
 }
 

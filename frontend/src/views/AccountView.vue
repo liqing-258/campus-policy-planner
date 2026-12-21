@@ -68,13 +68,18 @@ async function changePassword() {
 }
 
 async function saveProfile() {
-  savingProfile.value = true
   profileMsg.value = ''
   profileErr.value = ''
+  const payload = formToProfile(profileForm.value)
+  if (!Object.keys(payload).length) {
+    profileErr.value = '尚未填写任何信息，无法保存'
+    return
+  }
+  savingProfile.value = true
   try {
-    const data = await api.put<SavedProfile>('/student-profile', formToProfile(profileForm.value))
+    const data = await api.put<SavedProfile>('/student-profile', payload)
     profileSavedAt.value = data.updated_at
-    profileMsg.value = '我的画像已保存。下次在资格匹配页点击“载入我的画像”即可使用。'
+    profileMsg.value = '保存成功'
   } catch (err) {
     profileErr.value = err instanceof Error ? err.message : '保存画像失败'
   } finally {

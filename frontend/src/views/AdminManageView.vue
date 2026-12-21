@@ -85,7 +85,9 @@ async function saveReview() {
   } catch (e) { err.value = e instanceof Error ? e.message : '保存核对状态失败' }
 }
 function effectiveText(s: string) {
-  return ({ active: '原文标注：现行', superseded: '原文标注：已被替代', expired: '原文标注：已失效', unknown: '效力未核实' } as Record<string, string>)[s] ?? s
+  // R28：按用户要求不再在政策文件里显示“效力未核实”；未标注时整段状态省略。
+  if (s === 'unknown') return ''
+  return ({ active: '原文标注：现行', superseded: '原文标注：已被替代', expired: '原文标注：已失效' } as Record<string, string>)[s] ?? s
 }
 
 // ---------- 学生画像管理 ----------
@@ -173,7 +175,7 @@ function switchTab(next: Tab) { tab.value = next; err.value = ''; msg.value = ''
             <div class="review-head">
               <strong>{{ r.title }}</strong>
               <span class="tag plain">{{ reviewLabels[r.content_review_status] }}</span>
-              <span class="muted tiny">{{ effectiveText(r.effective_status) }}</span>
+              <span v-if="effectiveText(r.effective_status)" class="muted tiny">{{ effectiveText(r.effective_status) }}</span>
               <button class="link" @click="beginReview(r)">{{ r.content_review_status === 'pending' ? '核对' : '修改' }}</button>
             </div>
             <p v-if="r.content_review_note" class="muted small">核对说明：{{ r.content_review_note }}<span v-if="r.content_reviewed_at">（{{ new Date(r.content_reviewed_at).toLocaleString() }}）</span></p>

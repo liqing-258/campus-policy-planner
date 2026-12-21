@@ -122,7 +122,7 @@ watch(itemKey, load)
               :class="detail.availability === 'no_text' ? 'not_met' : 'unknown'"
             >{{ detail.availability_label }}</span>
             <span
-              v-else-if="document"
+              v-else-if="document && document.effective_status !== 'unknown'"
               class="tag"
               :class="statusTone(document.effective_status)"
             >{{ statusLabel(document.effective_status) }}</span>
@@ -197,7 +197,11 @@ watch(itemKey, load)
             <div v-if="document" class="source-row">
               <span class="dim tiny">文件</span>
               <button class="link as-btn" @click="openPolicy">{{ document.title }}</button>
-              <span class="tag" :class="statusTone(document.effective_status)">
+              <span
+                v-if="document.effective_status !== 'unknown'"
+                class="tag"
+                :class="statusTone(document.effective_status)"
+              >
                 {{ statusLabel(document.effective_status) }}
               </span>
             </div>

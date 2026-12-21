@@ -8,6 +8,12 @@ from app.models import AuditLog, Document, StudentProfile, User, db
 def test_student_saved_profile_roundtrip(client, student_headers):
     empty = client.get("/api/v1/student-profile", headers=student_headers).get_json()
     assert empty["code"] == 0 and empty["data"]["profile"] == {}
+    rejected = client.put(
+        "/api/v1/student-profile", headers=student_headers, json={},
+    ).get_json()
+    assert rejected["code"] == 1001
+    assert "尚未填写任何信息" in rejected["message"]
+    assert client.get("/api/v1/student-profile", headers=student_headers).get_json()["data"]["profile"] == {}
     body = client.put(
         "/api/v1/student-profile", headers=student_headers,
         json={"gpa": 3.25, "grade": 2, "student_type": "全日制在校本科生", "major": "软件工程"},

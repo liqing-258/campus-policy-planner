@@ -85,7 +85,8 @@ def main() -> int:
     # 点击内容核对标签
     c.eval("(() => { const b=[...document.querySelectorAll('.tabs button')].find(x=>x.textContent.includes('政策内容核对')); if(b) b.click(); return true; })()")
     time.sleep(.4); body2 = c.eval("document.body.innerText") or ""
-    if "待核对" not in body2 or "效力未核实" not in body2: failures.append("政策内容核对标签未显示 18 份待核对/未核实状态")
+    if "待核对" not in body2: failures.append("政策内容核对标签未显示 18 份待核对状态")
+    if "效力未核实" in body2: failures.append("R28：政策内容核对页不应再显示“效力未核实”")
     c.shot(str(out / "08-admin-reviews.png"))
     for path in ("/admin", "/rules", "/library"):
         c.goto(base + path); time.sleep(1.0)

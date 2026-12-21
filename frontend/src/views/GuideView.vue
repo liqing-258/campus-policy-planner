@@ -271,7 +271,7 @@ onBeforeUnmount(() => window.clearTimeout(searchTimer))
               :class="item.availability === 'no_text' ? 'not_met' : 'unknown'"
             >{{ item.availability_label }}</span>
             <span
-              v-else-if="item.document"
+              v-else-if="item.document && item.document.effective_status !== 'unknown'"
               class="tag"
               :class="statusTone(item.document.effective_status)"
             >{{ statusLabel(item.document.effective_status) }}</span>

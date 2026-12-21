@@ -68,6 +68,9 @@ def get_my_profile():
 def save_my_profile():
     user = current_user()
     profile = validate(Profile, body_json())
+    # R28：空白画像不落库，避免出现“保存成功但其实一条学生信息都没有”的假象。
+    if not any(str(value).strip() for value in profile.model_dump(exclude_none=True).values()):
+        raise InvalidParam("尚未填写任何信息，无法保存")
     row = save_for_user(user.id, user.id, profile)
     db.session.commit()
     return ok(serialize(row))

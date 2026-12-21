@@ -222,12 +222,24 @@ export const CORRECTION_TARGET_LABEL: Record<string, string> = {
   match: '资格匹配结果',
 }
 
-/** 有效状态 → 中文 + 色调。版本冲突面板要用它标出"哪份现行有效"。 */
+/**
+ * 有效状态 → 中文 + 色调。
+ * R28：unknown 不再向用户展示“效力未核实”；表单中的未标注选项用中性文案，
+ * 各文件/指南卡片在 unknown 时直接不渲染状态标签。
+ */
 export const EFFECTIVE_LABEL: Record<string, string> = {
   active: '标注为现行',
   superseded: '标注为被替代',
   expired: '标注已失效',
-  unknown: '效力未核实',
+  unknown: '暂不标注',
+}
+
+/**
+ * R28：旧会话/旧回答里可能还留有“效力未核实”标签。展示时换成等义的
+ * 中性事实表述，不改数据库里的历史原文，也不改变“不能称现行有效”的判断。
+ */
+export function normalizeUnverifiedWording(text: string): string {
+  return text.replace(/效力未核实/g, '未标注生效依据')
 }
 
 /** 收藏对象类型 → 中文。与后端 FAVORITE_TARGETS 一一对应。 */

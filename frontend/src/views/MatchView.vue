@@ -58,6 +58,8 @@ const noticeGroups = ref<string[]>([])
 const profileMsg = ref('')
 const profileErr = ref('')
 const savingProfile = ref(false)
+/** 个人资料中是否已有可载入的画像；决定“载入已保存画像”能否点击。 */
+const savedProfileExists = ref(false)
 
 /**
  * **R8：画像与结论搬进 store。**
@@ -388,14 +390,16 @@ function buildProfile(): Record<string, unknown> {
   return out
 }
 
-async function loadSavedProfile(showMessage = false) {
+async function loadSavedProfile(showMessage = false, apply = true) {
   profileErr.value = ''
   try {
     const saved = await api.get<SavedProfile>('/student-profile')
-    if (!saved.profile || !Object.keys(saved.profile).length) {
-      if (showMessage) profileMsg.value = '还没有保存过画像，请先在「个人资料」里保存。'
+    savedProfileExists.value = Boolean(saved.profile && Object.keys(saved.profile).length)
+    if (!savedProfileExists.value) {
+      if (showMessage) profileErr.value = '尚未保存我的画像'
       return
     }
+    if (!apply) return
     Object.assign(profile, profileToForm(saved.profile))
     profileMsg.value = `已载入保存的画像${saved.updated_at ? `（${formatDate(saved.updated_at)}）` : ''}`
   } catch (err) {
@@ -406,10 +410,16 @@ async function loadSavedProfile(showMessage = false) {
 async function saveProfileNow() {
   profileErr.value = ''
   profileMsg.value = ''
+  const payload = buildProfile()
+  if (!Object.keys(payload).length) {
+    profileErr.value = '尚未填写任何信息，无法保存'
+    return
+  }
   savingProfile.value = true
   try {
-    await api.put('/student-profile', buildProfile())
-    profileMsg.value = '当前画像已保存到「个人资料」，下次可直接载入。'
+    await api.put('/student-profile', payload)
+    savedProfileExists.value = true
+    profileMsg.value = '保存成功'
   } catch (err) {
     profileErr.value = err instanceof Error ? err.message : '保存画像失败'
   } finally {
@@ -575,7 +585,9 @@ onMounted(async () => {
     }
   }
   // R24-E：本页缓存为空时，自动载入在「个人资料」里保存的当前画像；不覆盖用户本次会话的已填内容。
-  if (Object.values(profile).every((v) => !v.trim())) await loadSavedProfile()
+  // R28：即使本页已有草稿，也查一次“我的画像是否存在”，以决定载入按钮是否禁用。
+  const empty = Object.values(profile).every((v) => !v.trim())
+  await loadSavedProfile(false, empty)
 })
 
 // 换文件必须清空奖项：上一份文件里的「励志奖学金」在这份文件里可能根本不存在，
@@ -652,7 +664,13 @@ watch(
       </div>
       <h3 class="sub">我的画像</h3>
       <div class="saved-profile-row">
-        <button class="btn btn-sm btn-ghost" type="button" @click="loadSavedProfile(true)">载入已保存画像</button>
+        <button
+          class="btn btn-sm btn-ghost"
+          type="button"
+          :disabled="!savedProfileExists"
+          :title="savedProfileExists ? '载入已保存的画像' : '尚未保存我的画像'"
+          @click="loadSavedProfile(true)"
+        >载入已保存画像</button>
         <button class="btn btn-sm btn-ghost" type="button" :disabled="savingProfile" @click="saveProfileNow">{{ savingProfile ? '保存中…' : '保存当前画像' }}</button>
         <span v-if="profileMsg" class="ok-line tiny">{{ profileMsg }}</span>
         <span v-if="profileErr" class="err-line tiny">{{ profileErr }}</span>
@@ -748,22 +766,8 @@ watch(
     </section>
 
     <template v-if="result">
-      <!-- R24-C（Q3）：已批准规则不完整时，不能把部分条件的 met 汇总说成“你符合全部条件”。 -->
-      <section v-if="result.coverage && !result.coverage.complete" class="card warn-card coverage-warning">
-        <h3>仅核对了部分条件，不能认定完整资格</h3>
-        <p class="muted small">{{ result.coverage.note }}</p>
-        <ul v-if="result.coverage.missing.length" class="coverage-missing">
-          <li v-for="item in result.coverage.missing" :key="item">{{ item }}</li>
-        </ul>
-        <p class="muted tiny">下面只是“已复核条件”的逐条结果。未覆盖的条件不是“符合”，请向政策解释部门确认后再办理。</p>
-      </section>
-      <!-- R15：版本核对提醒。有多个版本时先说版本，再说结论 -->
-      <section v-if="result.version_note" class="card version-warn">
-        <p>
-          <strong>该政策存在 {{ result.version_note.count }} 个版本</strong>
-          <span class="muted">——{{ result.version_note.hint }}</span>
-        </p>
-      </section>
+      <!-- R28：按用户截图去掉匹配结果顶部的“部分条件”与“多版本”两张告警卡。
+           API 的 coverage / version_note 仍保留，逐条结果与免责声明照常渲染。 -->
       <section class="card summary">
         <div>
           <h3>匹配结论</h3>

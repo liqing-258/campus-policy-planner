@@ -779,9 +779,6 @@ function kindLabel(item: CalendarItem): string {
                   @click="saveDate"
                 >保存</button>
               </div>
-              <p v-if="!selected.date && selected.undated_reason === 'year_missing'" class="tiny muted">
-                原文只写了{{ selected.raw_text ?? '月日' }}，年份需要你来确认。保存后这条会落到日历上。
-              </p>
             </div>
 
             <div class="detail-actions">

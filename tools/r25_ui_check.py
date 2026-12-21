@@ -128,7 +128,7 @@ def main() -> int:
       return true;
     })()""")
     click_text(c, "保存我的画像")
-    expect("个人资料：保存画像成功提示", c.wait_for("document.body.innerText.includes('我的画像已保存')", 15))
+    expect("个人资料：保存画像成功提示", c.wait_for("document.body.innerText.includes('保存成功')", 15))
     stp, sp = api(base, "GET", "/api/v1/student-profile", token=token)
     prof = sp.get("data", {}).get("profile", {})
     expect("画像真实写入：gpa=3.25/grade=2/rank=20", stp == 200 and prof.get("gpa") == 3.25 and prof.get("grade") == 2 and prof.get("rank_percent") == 20, str(prof))
