@@ -160,8 +160,9 @@ def test_category_counts_separate_catalog_from_available(client, student_headers
     categories = {row["id"]: row for row in body["data"]["categories"]}
 
     scholarship = categories["scholarship"]
-    assert scholarship["item_count"] == 5
-    # 只有奖学金与贷款两份文件在库里：贷款只有 4 个事项共用一份文件
+    # R29 增加「校级助学金申请」后，奖学金与助学金目录共 6 条；
+    # 这里只有奖学金与贷款两份文件在库里，所以可用的仍少于编目。
+    assert scholarship["item_count"] == 6
     assert scholarship["available_count"] >= 2
     assert scholarship["empty"] is False
 

@@ -393,6 +393,8 @@ export interface DocumentRow {
   effective_status: string
   /** R15：被哪份文件替代（人工确认的版本关联），无则为 null */
   supersedes_id: string | null
+  /** R29：管理员选定的同主题最终版本（匹配/问答只采用它） */
+  is_final_version: boolean
   scope_note: string | null
   parse_status: ParseStatus
   chunk_count: number
@@ -1178,6 +1180,7 @@ export interface VersionBrief {
   academic_year: string | null
   version_label: string | null
   effective_status: string
+  is_final_version?: boolean
   supersedes_id: string | null
   created_at: string
   match?: VersionMatchKind

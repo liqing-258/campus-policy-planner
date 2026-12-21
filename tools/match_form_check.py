@@ -232,7 +232,7 @@ def main() -> int:
     picked = c.eval("""(() => {
       const policy = document.querySelectorAll('select.select')[0];
       if (!policy) return null;
-      const opt = Array.from(policy.options).find(o => o.textContent.includes('2026'));
+      const opt = Array.from(policy.options).find(o => o.textContent.includes('本科生奖学金评审办法（2026年版）'));
       if (!opt) return 'no-2026';
       policy.value = opt.value;
       policy.dispatchEvent(new Event('change', {bubbles: true}));

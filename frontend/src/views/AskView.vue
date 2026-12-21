@@ -795,6 +795,8 @@ onBeforeUnmount(() => {
           <section v-if="answer" class="turn-bot">
             <div class="bot-head">
               <span class="kicker">解答</span>
+              <!-- R29：收藏紧跟「解答」标识；不再单独占底部一行 -->
+              <FavoriteButton target-type="qa" :target-id="answer.message_id" />
             </div>
 
             <div class="answer-text" v-html="answerHtml" />
@@ -841,10 +843,6 @@ onBeforeUnmount(() => {
                   </router-link>
                 </li>
               </ul>
-              <p class="muted tiny">
-                链接指向本站知识库中的文件（均为虚构示例，不指向任何真实机构）。
-                系统不提供、也不编造外部网站地址。
-              </p>
             </template>
 
             <div v-if="answer.citation_warnings" class="sub-block">
@@ -854,59 +852,6 @@ onBeforeUnmount(() => {
               </p>
             </div>
 
-            <!-- R17 收藏回答：收藏后保留原始回答与来源，不受后续政策更新影响 -->
-            <div class="fav-row">
-              <FavoriteButton target-type="qa" :target-id="answer.message_id" />
-            </div>
-
-            <!-- 反馈 -->
-            <div class="feedback">
-              <span class="muted small">这条解答有用吗？</span>
-              <template v-if="feedbackOf(answer.message_id)">
-                <span class="tag" :class="feedbackOf(answer.message_id)?.helpful ? 'met' : 'not_met'">
-                  {{ feedbackOf(answer.message_id)?.helpful ? '已标记有用' : '已标记没帮助' }}
-                  <template v-if="feedbackOf(answer.message_id)?.reason_code">
-                    · {{ FEEDBACK_REASON_LABEL[feedbackOf(answer.message_id)?.reason_code ?? ''] ?? '' }}
-                  </template>
-                </span>
-                <span
-                  v-if="feedbackOf(answer.message_id)?.comment"
-                  class="muted tiny fb-comment"
-                >补充：{{ feedbackOf(answer.message_id)?.comment }}</span>
-              </template>
-              <template v-else>
-                <button class="chip tiny-chip" :disabled="feedbackBusy" @click="submitFeedback(answer.message_id, true)">
-                  有用
-                </button>
-                <button
-                  class="chip tiny-chip"
-                  :disabled="feedbackBusy"
-                  @click="ratingFor = ratingFor === answer.message_id ? '' : answer.message_id"
-                >
-                  没帮助
-                </button>
-              </template>
-            </div>
-            <div v-if="ratingFor === answer.message_id" class="feedback-form">
-              <select v-model="ratingReason" class="select">
-                <option value="">选择原因（必填）</option>
-                <option v-for="reason in reasons" :key="reason" :value="reason">
-                  {{ FEEDBACK_REASON_LABEL[reason] }}
-                </option>
-              </select>
-              <textarea
-                v-model="ratingComment"
-                class="input fb-textarea"
-                rows="2"
-                maxlength="500"
-                placeholder="可补充说明具体问题（选填）"
-              ></textarea>
-              <button class="btn tiny-btn" :disabled="feedbackBusy || !ratingReason" @click="submitFeedback(answer.message_id, false)">
-                提交
-              </button>
-            </div>
-            <p v-if="feedbackError" class="muted tiny">{{ feedbackError }}</p>
-
             <!-- 原「下一步」的动作入口：降级为一行小字，不再占一个板块 -->
             <p v-if="answer.next_actions.length" class="related">
               相关操作：
@@ -915,6 +860,56 @@ onBeforeUnmount(() => {
                 <button class="link" @click="goAction(action.action)">{{ action.label }}</button>
               </template>
             </p>
+
+            <!-- R29：反馈区固定在每个解答回复框的右下角 -->
+            <div class="answer-tail">
+              <div class="feedback">
+                <span class="muted small">这条解答有用吗？</span>
+                <template v-if="feedbackOf(answer.message_id)">
+                  <span class="tag" :class="feedbackOf(answer.message_id)?.helpful ? 'met' : 'not_met'">
+                    {{ feedbackOf(answer.message_id)?.helpful ? '已标记有用' : '已标记没帮助' }}
+                    <template v-if="feedbackOf(answer.message_id)?.reason_code">
+                      · {{ FEEDBACK_REASON_LABEL[feedbackOf(answer.message_id)?.reason_code ?? ''] ?? '' }}
+                    </template>
+                  </span>
+                  <span
+                    v-if="feedbackOf(answer.message_id)?.comment"
+                    class="muted tiny fb-comment"
+                  >补充：{{ feedbackOf(answer.message_id)?.comment }}</span>
+                </template>
+                <template v-else>
+                  <button class="chip tiny-chip" :disabled="feedbackBusy" @click="submitFeedback(answer.message_id, true)">
+                    有用
+                  </button>
+                  <button
+                    class="chip tiny-chip"
+                    :disabled="feedbackBusy"
+                    @click="ratingFor = ratingFor === answer.message_id ? '' : answer.message_id"
+                  >
+                    没帮助
+                  </button>
+                </template>
+              </div>
+              <div v-if="ratingFor === answer.message_id" class="feedback-form">
+                <select v-model="ratingReason" class="select">
+                  <option value="">选择原因（必填）</option>
+                  <option v-for="reason in reasons" :key="reason" :value="reason">
+                    {{ FEEDBACK_REASON_LABEL[reason] }}
+                  </option>
+                </select>
+                <textarea
+                  v-model="ratingComment"
+                  class="input fb-textarea"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="可补充说明具体问题（选填）"
+                ></textarea>
+                <button class="btn tiny-btn" :disabled="feedbackBusy || !ratingReason" @click="submitFeedback(answer.message_id, false)">
+                  提交
+                </button>
+              </div>
+              <p v-if="feedbackError" class="muted tiny">{{ feedbackError }}</p>
+            </div>
           </section>
 
           <!-- ============ 疑似注入（T-11） ============ -->
@@ -1455,13 +1450,6 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 收藏回答（R17） ---------- */
-.fav-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
 /* ---------- 反馈 ---------- */
 .feedback {
   display: flex;
@@ -1469,6 +1457,23 @@ onBeforeUnmount(() => {
   gap: var(--space-2);
   margin-top: var(--space-3);
   flex-wrap: wrap;
+}
+
+/* R29：反馈固定在解答回复框右下角，原因表单也跟随右侧对齐。 */
+.answer-tail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: var(--space-4);
+}
+.answer-tail .feedback {
+  margin-top: 0;
+  justify-content: flex-end;
+  text-align: right;
+}
+.answer-tail .feedback-form {
+  justify-content: flex-end;
+  max-width: 100%;
 }
 
 .feedback-form {

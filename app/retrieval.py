@@ -533,18 +533,31 @@ def retrieve(query: str, *, top_k: int | None = None,
         outcome.refuse_reason = "知识库为空：尚未上传任何已解析的政策文件，请先上传后再提问"
         return outcome
 
+    # R29：同一主题家族若管理员选定了最终版本，其他版本不进入学生问答的候选范围。
+    # 这一步发生在书名号锚定和 BM25 截断之前，避免旧版把最终版挤出 Top-K。
+    excluded_final = versions.nonfinal_document_ids()
+    scope = document_ids
+    if excluded_final:
+        if scope is None:
+            scope = [doc_id for doc_id, _ in index.documents() if doc_id not in excluded_final]
+        else:
+            scope = [doc_id for doc_id in scope if doc_id not in excluded_final]
+    if scope is not None and not scope:
+        outcome.refused = True
+        outcome.refuse_reason = "所选文件不是管理员选定的最终版本，请改用最终版本提问"
+        return outcome
+
     # ---------- 书名号锚定（确定性，先于任何检索） ----------
     # 两处都试：原话里点名最可信；改写可能把文件名改写掉，所以只在原话没锚上时
     # 再看自包含查询——反过来（先看改写）会让"改写删掉了文件名"变成静默失锚。
-    anchor = anchors.resolve(query, index.documents(), allowed=document_ids)
+    anchor = anchors.resolve(query, index.documents(), allowed=scope)
     if anchor is None and standalone != query:
-        anchor = anchors.resolve(standalone, index.documents(), allowed=document_ids)
+        anchor = anchors.resolve(standalone, index.documents(), allowed=scope)
 
     search_query = query
     search_standalone = standalone
     # 调用方给了文档范围就只在范围内检索（知识库页"只看这份文件"用到）。
-    # 锚定不走这条路径：它自己的范围由书名号决定，见 `_fill_by_anchor`。
-    scope = document_ids
+    # `scope` 已在上面按“管理员选定的最终版本”收窄；锚定也使用同一 scope。
     if anchor is not None:
         # 书名号换成核心名（去掉年份/版本括号）再分词：年份是指针，不是主题词。
         # 留着它，"2026"会进覆盖率分母——而 2026 版正文里根本没有"2026"，

@@ -218,6 +218,19 @@ GUIDE_ITEMS: list[dict] = [
         },
         keywords=("困难认定", "家庭经济困难", "三档"),
     ),
+    _item(
+        "school-grant", "scholarship", "校级助学金申请",
+        "校级助学金评审办法",
+        "面向已通过家庭经济困难认定的全日制在校本科生，资助标准为一等每生每学年 3000 元、"
+        "二等每生每学年 2000 元；要求学籍状态为在籍在读且学年内无纪律处分记录。",
+        sections={
+            "conditions": "第二章 申请条件与资助标准",
+            "steps": "第三章 申请与评审程序",
+            "materials": "第四章 申请材料与附则",
+        },
+        articles={"conditions": "第四条", "materials": "第十条"},
+        keywords=("校级助学金", "家庭经济困难", "3000", "2000"),
+    ),
     # ---------------------------------------------------------------- 评奖评优
     _item(
         "competition-award", "honors", "学科竞赛获奖认定与奖励",
@@ -242,6 +255,19 @@ GUIDE_ITEMS: list[dict] = [
             "steps": "第四章 申报与认定流程",
         },
         keywords=("大创", "创新创业训练", "项目申报"),
+    ),
+    _item(
+        "outstanding-student-model", "honors", "优秀学生标兵评选",
+        "优秀学生标兵评选办法",
+        "面向全日制在校本科二年级以上（含二年级）学生，要求上一学年平均学分绩点不低于 3.7、"
+        "综合素质测评成绩位于本专业前 10%，且学年内无纪律处分记录。",
+        sections={
+            "conditions": "第二章 评选条件",
+            "steps": "第三章 评选程序与时间安排",
+            "materials": "第四章 申请材料与附则",
+        },
+        articles={"conditions": "第四条", "materials": "第十条"},
+        keywords=("优秀学生标兵", "综合测评", "3.7", "前 10%"),
     ),
     # ------------------------------------------------------------ 考试与等级考试
     _item(
@@ -684,6 +710,7 @@ def _pick_document(docs: list[Document], doc_key: str) -> Document | None:
 
     def rank(doc: Document):
         return (
+            1 if bool(doc.is_final_version) else 0,
             1 if doc.effective_status == EFFECTIVE_ACTIVE else 0,
             0 if doc.effective_status == EFFECTIVE_SUPERSEDED else 1,
             doc.academic_year or "",

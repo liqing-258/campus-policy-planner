@@ -235,6 +235,7 @@ def brief(doc: Document) -> dict:
         "academic_year": doc.academic_year,
         "version_label": doc.version_label,
         "effective_status": doc.effective_status or "unknown",
+        "is_final_version": bool(doc.is_final_version),
         "supersedes_id": doc.supersedes_id,
         "created_at": doc.created_at.isoformat() + "Z",
     }
@@ -370,6 +371,31 @@ def related_versions(doc: Document) -> list[Document]:
     return family
 
 
+def final_of(doc: Document, family: list[Document] | None = None) -> Document | None:
+    """同主题家族中被管理员选定的最终版本；未选或冲突（多份）时返回 None。"""
+    members = family if family is not None else related_versions(doc)
+    finals = [d for d in members if bool(d.is_final_version)]
+    return finals[0] if len(finals) == 1 else None
+
+
+def nonfinal_document_ids() -> set[str]:
+    """被“选定最终版本”覆盖掉的其他版本 id（供匹配列表与检索排除）。
+
+    只有唯一最终版的家族才排除其他成员；没有最终版、或历史数据里出现多份
+    最终的异常情况，退回旧行为（由人工核对），不静默选边。
+    """
+    rows = db.session.execute(
+        db.select(Document).where(Document.deleted_at.is_(None))
+    ).scalars().all()
+    excluded: set[str] = set()
+    for final in (d for d in rows if bool(d.is_final_version)):
+        family = related_versions(final)
+        if sum(1 for d in family if bool(d.is_final_version)) != 1:
+            continue
+        excluded.update(d.id for d in family if d.id != final.id)
+    return excluded
+
+
 def replacer_of(doc: Document, family: list[Document] | None = None) -> Document | None:
     """谁替代了这一版：优先人工 supersedes 链，其次日期排序的头一个。
 
@@ -392,9 +418,12 @@ def version_note_for(doc: Document) -> dict | None:
     family = related_versions(doc)
     if len(family) < 2:
         return None
-    newest = replacer_of(doc, family) or family[0]
+    final = final_of(doc, family)
+    newest = final or replacer_of(doc, family) or family[0]
     active = [d for d in family if d.effective_status == EFFECTIVE_ACTIVE]
-    if len(active) == 1:
+    if final is not None:
+        hint = f"管理员已选定《{final.title}》为该文件的最终版本。"
+    elif len(active) == 1:
         hint = (f"知识库中有 {len(family)} 个版本；当前唯一标注「现行有效」的是"
                 f"《{active[0].title}》，判定前请核对使用的是否为该版本。")
     else:

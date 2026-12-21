@@ -28,7 +28,7 @@ from flask import Blueprint
 from app.auth import current_user, login_required
 from app.contract import body_json, new_ulid, ok
 from app.documents import _get_active_or_404
-from app.errors import ApiError, Forbidden, RulesNotReady
+from app.errors import ApiError, Forbidden, InvalidParam, RulesNotReady
 from app.models import Document, DocumentChunk, MatchResultItem, MatchSession, PolicyRule, db
 from app import rule_states
 from app import versions
@@ -341,6 +341,9 @@ def _not_ready_message(summary: dict) -> str:
 def run_match(document_id: str, payload: dict, user) -> dict:
     data = validate(MatchRequest, payload)
     document = _get_active_or_404(document_id)
+    final = versions.final_of(document)
+    if final is not None and final.id != document.id:
+        raise InvalidParam(f"该文件不是当前最终版本，请改用《{final.title}》进行资格匹配")
 
     rules = db.session.execute(
         db.select(PolicyRule)

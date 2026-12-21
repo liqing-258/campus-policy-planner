@@ -139,13 +139,26 @@ def main() -> int:
     answer_body = c.eval("document.body.innerText") or ""
     check("智能问答正文及页面也不显示旧标签『效力未核实』", bool(answered) and "效力未核实" not in answer_body, "answered=" + str(bool(answered)))
 
-    # ⑤ 日历：点击一个“年份待确认”的政策节点，日期补填区只保留上方说明，不再重复红框文字。
+    # ⑤ 日历：点击一个“年份待确认”的可编辑任务，日期补填区只保留上方说明，不再重复红框文字。
     c.goto(base + "/calendar"); c.wait_for("!!document.querySelector('.ugroup')", 15); time.sleep(1.0)
-    picked = c.eval("""(() => { const g=[...document.querySelectorAll('.ugroup')].find(x=>x.querySelector('.utag')?.innerText.includes('年份待确认'));
-      const row=g?.querySelector('.urow'); if(!row) return false; row.click(); return true; })()""")
-    c.wait_for("!!document.querySelector('.date-editor input[type=date]')", 8); time.sleep(.4)
-    cal = c.eval("""(() => { const side=document.querySelector('.side-card'); const ed=document.querySelector('.date-editor'); const inp=ed?.querySelector('input[type=date]');
-      return { picked:!!ed, side:side?.innerText||'', editor:ed?.innerText||'', inputType:inp?.type||'', dateValue:inp?.value||'', noteStill: side?.innerText.includes('未给出年份')||false }; })()""")
+    # R29 新增两份政策的截止时间也会进入“年份待确认”，第一项可能是只读的「政策节点」
+    # （kind=policy，不渲染日期编辑器）。找一条真正可补年份的任务/个人日程。
+    if c.eval("!!document.querySelector('.more-link')"):
+        c.eval("document.querySelector('.more-link').click(); true"); time.sleep(.3)
+    picked = False
+    cal = {"picked": False, "side": "", "editor": "", "inputType": "", "dateValue": "", "noteStill": False}
+    for idx in range(40):
+        clicked = c.eval("""(() => { const rows=[...document.querySelectorAll('.urow')];
+          const row=rows[%d]; if(!row) return false; row.click(); return true; })()""" % idx)
+        if not clicked:
+            break
+        time.sleep(.35)
+        cal = c.eval("""(() => { const side=document.querySelector('.side-card'); const ed=document.querySelector('.date-editor'); const inp=ed?.querySelector('input[type=date]');
+          return { picked:!!ed, side:side?.innerText||'', editor:ed?.innerText||'', inputType:inp?.type||'', dateValue:inp?.value||'', noteStill: side?.innerText.includes('未给出年份')||false }; })()""")
+        if cal["picked"]:
+            picked = True
+            break
+    check("能在年份待确认列表找到可编辑的任务并打开日期编辑器", bool(picked), str(cal["side"][:160]))
     check("日历年份待确认详情已删除重复的红框文字", bool(picked) and bool(cal["picked"]) and "原文只写了" not in cal["editor"] and "年份需要你来确认" not in cal["editor"], cal["editor"][:160])
     check("上方的一次性说明仍保留，未误删必要上下文", cal["noteStill"] and cal["editor"].count("未给出年份") == 0, "noteStill=" + str(cal["noteStill"]))
     check("日期输入仍是原生 date 字段，可从空白填完整年月日", cal["inputType"] == "date" and cal["dateValue"] == "", str({k: cal[k] for k in ("inputType", "dateValue")}))

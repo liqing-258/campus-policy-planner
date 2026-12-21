@@ -96,6 +96,10 @@ class Document(db.Model):
     version_label = db.Column(db.String(32))
     effective_status = db.Column(db.String(16), nullable=False, default="unknown")
     supersedes_id = db.Column(db.String(26), db.ForeignKey("documents.id"))
+    # R29：管理员显式选定的“同主题最终版本”。与 effective_status 相互独立：
+    # unknown 仍表示原文未载明效力依据，不代表管理员不能指定最终使用哪一版。
+    # 每个主题组至多一份为 1；由管理员在知识库点击指定，接口写审计。
+    is_final_version = db.Column(db.Boolean, nullable=False, default=False)
     scope_note = db.Column(db.String(200))
     # R24-E（Q4 新增范围）：管理员对政策内容的复核记录。只表示“演示内容核对状态”，
     # 不等于官方效力认定；初始一律 pending。
@@ -584,6 +588,7 @@ def ensure_columns() -> list[str]:
             ("content_review_note", "TEXT"),
             ("content_reviewed_by", "VARCHAR(26)"),
             ("content_reviewed_at", "DATETIME"),
+            ("is_final_version", "BOOLEAN NOT NULL DEFAULT 0"),
         ),
     }
     if not tables:

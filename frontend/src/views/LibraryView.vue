@@ -53,6 +53,11 @@ const chunkLoading = ref(false)
 /* ---------------- R15：政策版本与更新提醒 ---------------- */
 const docVersions = ref<DocumentVersions | null>(null)
 const versionLoading = ref(false)
+/** 当前页每个文件的同主题版本数/最终版，供管理员行内按钮判断是否显示。 */
+const familyMeta = ref<Record<string, { count: number; finalId: string | null }>>({})
+const finalizingId = ref('')
+const finalMsg = ref('')
+const finalError = ref('')
 // 上传后"是否属于政策更新"的提示（后端 possible_updates 原样带出）
 const uploadPrompt = ref<(VersionCandidates & { newId: string; newTitle: string }) | null>(null)
 const linkForm = ref({ oldId: '', newStatus: 'active' })
@@ -147,10 +152,49 @@ async function loadDocs() {
     const data = await api.get<Paged<DocumentRow>>(`/documents?${params}`)
     docs.value = data.items
     total.value = data.total
+    await loadFamilyMeta()
   } catch (err) {
     error.value = err instanceof Error ? err.message : '加载失败'
   } finally {
     loading.value = false
+  }
+}
+
+async function loadFamilyMeta() {
+  if (!auth.isAdmin) {
+    familyMeta.value = {}
+    return
+  }
+  const entries = await Promise.all(docs.value.map(async (doc) => {
+    try {
+      const data = await api.get<DocumentVersions>(`/documents/${doc.id}/versions`)
+      const finals = data.versions.filter((v) => v.is_final_version)
+      return [doc.id, {
+        count: data.count,
+        finalId: finals.length === 1 ? finals[0].document_id : null,
+      }] as const
+    } catch {
+      return [doc.id, { count: 1, finalId: null }] as const
+    }
+  }))
+  familyMeta.value = Object.fromEntries(entries)
+}
+
+/** R29：把同主题的一份文件设为最终版本；服务端同时更新审计与全家族标记。 */
+async function setFinalVersion(doc: DocumentRow) {
+  if (finalizingId.value) return
+  finalizingId.value = doc.id
+  finalMsg.value = ''
+  finalError.value = ''
+  try {
+    await api.post(`/documents/${doc.id}/final-version`)
+    await loadDocs()
+    if (openDocId.value) await loadVersions(openDocId.value)
+    finalMsg.value = `已将《${doc.title}》设为该文件的最终版本；资格匹配与智能问答只采用这一版本。`
+  } catch (err) {
+    finalError.value = err instanceof Error ? err.message : '设置最终版本失败'
+  } finally {
+    finalizingId.value = ''
   }
 }
 
@@ -218,6 +262,12 @@ function versionBanner(doc: DocumentRow): { tone: 'warn' | 'info'; text: string 
   const list = docVersions.value
   if (!list || list.count < 2 || list.document_id !== doc.id) return null
   const newest = list.versions.find((v) => v.document_id === list.newest_document_id)
+  const final = list.versions.find((v) => v.is_final_version)
+  if (final) {
+    return final.document_id === doc.id
+      ? { tone: 'info', text: '管理员已选定本文件为该主题的最终版本；资格匹配与智能问答只采用本版本。' }
+      : { tone: 'info', text: `管理员已选定《${final.title}》为该主题的最终版本；当前查看的是历史版本，资格匹配与智能问答只采用最终版本。` }
+  }
   // 「已被替代」是管理员确认过的事实，**不依赖"是否最新"的日期推断**——
   // 第一版先判 newest，结果被日期排序短路：旧版标了已被替代却看不到横幅。
   if (doc.effective_status === 'superseded') {
@@ -571,8 +621,19 @@ function search() {
         <h3>文件（{{ total }}）</h3>
         <span v-if="loading" class="muted small">加载中…</span>
       </div>
+      <p v-if="finalMsg" class="ok-line small">{{ finalMsg }}</p>
+      <p v-if="finalError" class="err-line small">{{ finalError }}</p>
 
-      <table class="table">
+      <table class="table doc-table">
+        <colgroup>
+          <col class="col-title" />
+          <col class="col-dept" />
+          <col class="col-type" />
+          <col class="col-size" />
+          <col class="col-status" />
+          <col class="col-time" />
+          <col class="col-actions" />
+        </colgroup>
         <thead>
           <tr>
             <th>标题</th>
@@ -580,8 +641,6 @@ function search() {
             <th>类型</th>
             <th>大小</th>
             <th>状态</th>
-            <th>版本</th>
-            <th class="num">片段</th>
             <th>上传时间</th>
             <th></th>
           </tr>
@@ -604,39 +663,28 @@ function search() {
                   {{ parseStatus(doc.parse_status).label }}
                 </span>
               </td>
-              <td>
-                <div class="version-cell">
-                  <!-- 版本名称（"2026版"这类人工标签）优先显示：它比学年+日期更直接 -->
-                  <span v-if="doc.version_label" class="tag plain">{{ doc.version_label }}</span>
-                  <span v-if="doc.academic_year || doc.published_at" class="muted tiny">
-                    <template v-if="doc.academic_year">{{ doc.academic_year }}</template>
-                    <template v-if="doc.academic_year && doc.published_at"> · </template>
-                    <template v-if="doc.published_at">{{ doc.published_at.slice(0, 10) }}</template>
-                  </span>
-                  <!-- unknown 用中性灰：把它染成绿色会被读成"已经确认有效"，
-                       而这一列的诚实含义是"上传时没标，系统不知道" -->
-                  <span
-                    v-if="effectiveLabel(doc.effective_status)"
-                    :class="['tag', doc.effective_status === 'active' ? 'met' : 'plain']"
-                  >
-                    {{ effectiveLabel(doc.effective_status) }}
-                  </span>
-                </div>
-              </td>
-              <td class="num">{{ doc.chunk_count }}</td>
               <td class="muted small">{{ formatTime(doc.created_at) }}</td>
               <td>
                 <div class="doc-actions">
                   <span v-if="auth.isAdmin" class="doc-admin-actions">
                     <button class="link" @click="startEdit(doc)">版本信息</button>
                     <button class="link danger" @click="removeDoc(doc)">下架</button>
+                    <template v-if="(familyMeta[doc.id]?.count ?? 0) > 1">
+                      <span v-if="familyMeta[doc.id]?.finalId === doc.id" class="tag met">最终版本</span>
+                      <button
+                        v-else
+                        class="link final-version-btn"
+                        :disabled="finalizingId === doc.id"
+                        @click="setFinalVersion(doc)"
+                      >{{ finalizingId === doc.id ? '设置中…' : '将该份文件作为该文件的最终版本' }}</button>
+                    </template>
                   </span>
                   <FavoriteButton target-type="document" :target-id="doc.id" />
                 </div>
               </td>
             </tr>
             <tr v-if="editingId === doc.id" class="detail-row">
-              <td colspan="9">
+              <td colspan="7">
                 <div class="edit-grid">
                   <label class="field">
                     <span>学年</span>
@@ -671,7 +719,7 @@ function search() {
               </td>
             </tr>
             <tr v-if="openDocId === doc.id" class="detail-row">
-              <td colspan="9">
+              <td colspan="7">
                 <!-- R15 旧版本提示：「已被替代」是管理员确认的事实，
                      「不是最新」只是日期推断，两句话不混用 -->
                 <div
@@ -759,15 +807,11 @@ function search() {
                       >
                         <span v-if="effectiveLabel(v.effective_status)" class="tag plain">{{ effectiveLabel(v.effective_status) }}</span>
                         <strong>{{ v.title }}</strong>
-                        <span class="muted tiny mono">
-                          {{ v.published_at ?? '发布日期未知' }}
-                          <template v-if="v.version_label"> · {{ v.version_label }}</template>
-                        </span>
+                        <span v-if="v.is_final_version" class="tag met">最终版本</span>
                         <span v-if="v.is_current" class="tag met">当前查看</span>
                         <span class="open-hint">打开原文 →</span>
                       </li>
                     </ul>
-                    <p class="muted tiny">{{ docVersions.hint }}</p>
                   </template>
                   <p v-else class="muted small">未发现同主题的其他版本。</p>
                 </div>
@@ -826,7 +870,6 @@ function search() {
                 <div v-else-if="!chunks.length" class="muted small">该文件没有片段。</div>
                 <div v-else class="chunk-list">
                   <h4>原文片段</h4>
-                  <div class="muted small">共 {{ chunkTotal }} 个片段，按顺序展示：</div>
                   <article v-for="chunk in chunks" :key="chunk.id" class="chunk">
                     <header>
                       <span class="tag plain">#{{ chunk.chunk_index + 1 }}</span>
@@ -842,7 +885,7 @@ function search() {
             </tr>
           </template>
           <tr v-if="!docs.length && !loading">
-            <td colspan="9" class="muted empty">{{ keyword.trim() || statusFilter ? '没有符合筛选条件的文件。' : '知识库中暂无文件。' }}</td>
+            <td colspan="7" class="muted empty">{{ keyword.trim() || statusFilter ? '没有符合筛选条件的文件。' : '知识库中暂无文件。' }}</td>
           </tr>
         </tbody>
       </table>
@@ -962,12 +1005,19 @@ function search() {
 .doc-admin-actions {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 14px;
+  row-gap: 4px;
   white-space: nowrap;
 }
 
 .doc-admin-actions .link + .link {
   margin-left: 0;
+}
+
+.final-version-btn {
+  white-space: normal;
+  line-height: 1.45;
 }
 
 .edit-grid {
@@ -1024,6 +1074,18 @@ function search() {
   font-size: 13px;
 }
 
+.doc-table {
+  table-layout: fixed;
+}
+
+.doc-table .col-title { width: 27%; }
+.doc-table .col-dept { width: 10%; }
+.doc-table .col-type { width: 8%; }
+.doc-table .col-size { width: 9%; }
+.doc-table .col-status { width: 9%; }
+.doc-table .col-time { width: 15%; }
+.doc-table .col-actions { width: 22%; }
+
 .table th {
   text-align: left;
   font-weight: 500;
@@ -1039,14 +1101,21 @@ function search() {
   vertical-align: top;
 }
 
-.table tr.active td {
+.table tbody tr.active td,
+.table tbody tr.highlight td {
   background: var(--c-primary-weak);
 }
 
-/* 从问答页带 ?doc= 跳进来时，这一行要一眼能认出来 */
-.table tr.highlight td {
-  background: var(--c-primary-weak);
-  box-shadow: inset 3px 0 0 var(--c-primary);
+/* R29：选中只保留整行浅底色；不再给每个单元格加内阴影造成深绿隔断。 */
+.table tbody tr.highlight td {
+  box-shadow: none;
+}
+
+/* 部门列的表头与内容统一对齐（空部门也显示同一占位对齐）。 */
+.doc-table th:nth-child(2),
+.doc-table td.dept-cell {
+  text-align: center;
+  white-space: nowrap;
 }
 
 .num {
@@ -1120,7 +1189,18 @@ function search() {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+}
+
+.chunk header .tag {
+  font-size: 12.5px;
+}
+
+.chunk header .muted.small {
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .chunk-text {
@@ -1218,9 +1298,13 @@ function search() {
 .summary-block h4,
 .version-block h4,
 .link-block h4,
-.related-block h4 {
+.related-block h4,
+.chunk-list > h4 {
   margin: 0 0 var(--space-2);
-  font-size: 12.5px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--c-text);
+  font-weight: 600;
 }
 .summary-block p {
   margin: 0 0 var(--space-1);

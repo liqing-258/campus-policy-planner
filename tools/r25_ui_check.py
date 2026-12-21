@@ -58,7 +58,9 @@ def click_text(c: Cdp, text: str, root: str = "document") -> bool:
 
 
 def ui_login(c: Cdp, base: str, user: str, pwd: str) -> bool:
-    c.goto(base + "/"); c.eval("localStorage.clear(); true")
+    # sessionStorage 里还有问答/推荐页的会话态；换账号前不清掉，旧标签页的
+    # 恢复请求可能在新登录后发出并得到一个与业务无关的 401 控制台日志。
+    c.goto(base + "/"); c.eval("localStorage.clear(); sessionStorage.clear(); true")
     c.goto(base + "/login?open=1")
     c.wait_for("!!document.querySelector('input[autocomplete=\"username\"]')", 20)
     c.eval("""(() => {
@@ -224,8 +226,8 @@ def main() -> int:
     # ---------- 规则：编辑已通过规则 -> 自动退回待复核 -> 重新通过 ----------
     c.goto(base + "/rules"); time.sleep(1.0)
     picked = c.eval("""(() => {
-      const sel=[...document.querySelectorAll('select.select')].find(s=>[...s.options].some(o=>o.textContent.includes('2026年版')));
-      if(!sel) return 'no-select'; const opt=[...sel.options].find(o=>o.textContent.includes('2026年版')); sel.value=opt.value;
+      const sel=[...document.querySelectorAll('select.select')].find(s=>[...s.options].some(o=>o.textContent.includes('本科生奖学金评审办法（2026年版）')));
+      if(!sel) return 'no-select'; const opt=[...sel.options].find(o=>o.textContent.includes('本科生奖学金评审办法（2026年版）')); sel.value=opt.value;
       sel.dispatchEvent(new Event('change',{bubbles:true})); return opt.textContent; })()""")
     expect("规则页选到2026版奖学金", bool(picked and picked != "no-select"), str(picked))
     expect("规则列表加载 R-4", c.wait_for("!![...document.querySelectorAll('.rule-list li')].find(li=>li.querySelector('.mono')?.textContent.trim()==='R-4')", 15))

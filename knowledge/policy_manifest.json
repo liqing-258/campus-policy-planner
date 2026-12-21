@@ -1,7 +1,7 @@
 {
   "schema_version": "r24b-1",
-  "generated_at": "2026-12-18T11:29:13Z",
-  "note": "18 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。",
+  "generated_at": "2026-12-21T03:38:38Z",
+  "note": "20 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。R29 新增两份可匹配政策后共 20 份。",
   "documents": [
     {
       "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
@@ -326,10 +326,46 @@
       "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
       "chunks": 7,
       "pages": 4
+    },
+    {
+      "document_id": "01MABAVTR8CFVRPEFDEQ4QA7JH",
+      "source_file": "demo/18-优秀学生标兵评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/18-优秀学生标兵评选办法（2026年版）.md",
+      "sha256": "bef4ffe74e3cfaa0ff8d620fa23869ece98ec205252b822d23b82c4fbd92dff6",
+      "bytes": 2592,
+      "file_type": "md",
+      "title": "优秀学生标兵评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
+    },
+    {
+      "document_id": "01MABAVV6RF5P641Q4ZXFZJM49",
+      "source_file": "demo/19-校级助学金评审办法（2026年版）.md",
+      "curated_file": "knowledge/curated/19-校级助学金评审办法（2026年版）.md",
+      "sha256": "d79a784c32994b7a6cba07342858ba725fc6ca4cc1fc990c7fdcc5f33b3d4a2c",
+      "bytes": 2575,
+      "file_type": "md",
+      "title": "校级助学金评审办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
     }
   ],
   "totals": {
-    "documents": 18,
-    "chunks": 131
+    "documents": 20,
+    "chunks": 141
   }
 }

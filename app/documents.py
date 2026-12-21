@@ -93,6 +93,7 @@ def _serialize(doc: Document, summary: dict | None = None) -> dict:
         "version_label": doc.version_label,
         "effective_status": doc.effective_status,
         "supersedes_id": doc.supersedes_id,
+        "is_final_version": bool(doc.is_final_version),
         "scope_note": doc.scope_note,
         "content_review_status": doc.content_review_status or "pending",
         "content_review_note": doc.content_review_note,
@@ -375,6 +376,10 @@ def list_documents():
                 .exists()
             )
             stmt = stmt.where(ready_statement)
+            # R29：同一政策存在最终版本时，资格匹配只列最终版本（旧版仍留在知识库）。
+            final_excluded = versions.nonfinal_document_ids()
+            if final_excluded:
+                stmt = stmt.where(Document.id.notin_(final_excluded))
 
     total = db.session.execute(
         db.select(func.count()).select_from(stmt.subquery())
@@ -476,10 +481,13 @@ def document_versions(document_id: str):
     """
     doc = _get_active_or_404(document_id)
     family = versions.related_versions(doc)
-    # "最新版本"优先取人工链上替代了这一版的那份（见 versions.replacer_of）
-    newest = versions.replacer_of(doc, family) or (family[0] if family else doc)
+    # "最新版本"优先取管理员选定的最终版本，其次取人工链上替代了这一版的那份
+    final = versions.final_of(doc, family)
+    newest = final or versions.replacer_of(doc, family) or (family[0] if family else doc)
     active = [d for d in family if d.effective_status == EFFECTIVE_ACTIVE]
-    if len(active) == 1:
+    if final:
+        hint = f"管理员已选定《{final.title}》为同主题最终版本。"
+    elif len(active) == 1:
         hint = f"当前标注「现行有效」的是《{active[0].title}》。"
     elif not active:
         hint = "没有任何一版被标注「现行有效」，仅凭文件名年份不能认定适用版本，请向文件解释部门确认。"
@@ -494,6 +502,37 @@ def document_versions(document_id: str):
             for d in family
         ],
         "hint": hint,
+    })
+
+
+@bp.post("/documents/<document_id>/final-version")
+@admin_required
+def select_final_version(document_id: str):
+    """R29：管理员把同主题的一份文件选定为“该文件的最终版本”。
+
+    这是独立于“原文是否载明效力”的使用选择：不改 effective_status 的事实标注，
+    只把同一版本家族的其他成员取消最终标记、目标设为最终。检索、匹配与指南
+    的版本选择据此只采用选定文件。带审计，重复选同一份是幂等的。
+    """
+    doc = _get_active_or_404(document_id)
+    family = versions.related_versions(doc)
+    if len(family) < 2:
+        raise InvalidParam("该文件没有同主题的其他版本，无需指定最终版本")
+    previous = [d.id for d in family if bool(d.is_final_version)]
+    for member in family:
+        member.is_final_version = member.id == doc.id
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    doc.updated_at = now
+    db.session.flush()
+    _audit("document.final-version", "document", doc.id,
+           json.dumps({"family_ids": [d.id for d in family],
+                       "previous_final_ids": previous}))
+    db.session.commit()
+    return ok({
+        "final_document_id": doc.id,
+        "versions": [
+            dict(versions.brief(d), is_current=(d.id == doc.id)) for d in family
+        ],
     })
 
 

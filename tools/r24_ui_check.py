@@ -32,7 +32,7 @@ def main() -> int:
     launch(port=a.port); c = Cdp(a.port)
     failures: list[str] = []
     c.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
-    c.goto(base + "/"); c.eval("localStorage.clear(); true")
+    c.goto(base + "/"); c.eval("localStorage.clear(); sessionStorage.clear(); true")
     c.goto(base + "/login?open=1"); c.wait_for("!!document.querySelector('input[autocomplete=\"username\"]')", 20)
     if not login(c, "student", "student123"):
         failures.append("学生登录失败")
@@ -74,7 +74,7 @@ def main() -> int:
 
     # 切管理员：新管理页、内容核对标签、原有数据中心
     c.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
-    c.goto(base + "/"); c.eval("localStorage.clear(); true")
+    c.goto(base + "/"); c.eval("localStorage.clear(); sessionStorage.clear(); true")
     c.goto(base + "/login?open=1"); c.wait_for("!!document.querySelector('input[autocomplete=\"username\"]')", 20)
     if not login(c, "admin", "admin123"): failures.append("管理员登录失败")
     c.goto(base + "/admin/manage"); time.sleep(1.3)

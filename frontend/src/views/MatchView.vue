@@ -648,7 +648,6 @@ watch(
         <label class="field grow">
           <span>政策文件</span>
           <select v-model="match.documentId" class="select">
-            <option value="" disabled>选择一份可用于匹配的政策</option>
             <option v-for="d in documents" :key="d.id" :value="d.id">
               {{ d.title }}
             </option>
