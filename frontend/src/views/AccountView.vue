@@ -208,9 +208,6 @@ async function saveProfile() {
     <div class="page-head">
       <div>
         <h2>个人资料与设置</h2>
-        <p class="muted small">
-          {{ auth.isAdmin ? '管理显示名称与登录密码。' : '管理显示名称、登录密码、学生资料和可复用的学生画像。' }}
-        </p>
       </div>
     </div>
 

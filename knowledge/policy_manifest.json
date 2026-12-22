@@ -1,7 +1,7 @@
 {
   "schema_version": "r24b-1",
-  "generated_at": "2026-12-21T03:38:38Z",
-  "note": "20 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。R29 新增两份可匹配政策后共 20 份。",
+  "generated_at": "2026-12-22T05:50:05Z",
+  "note": "25 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。R29 新增两份可匹配政策后共 20 份；R34 新增校园十佳学生、优秀共青团员、优秀学生干部、三好学生、优秀毕业生五份评优评奖政策后共 25 份。",
   "documents": [
     {
       "document_id": "01M7AQSMWSTA1N7FRFZGZS35CG",
@@ -362,10 +362,100 @@
       "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
       "chunks": 5,
       "pages": null
+    },
+    {
+      "document_id": "01MAE3DHZKX36MBCK7GKV2P919",
+      "source_file": "demo/20-校园十佳学生评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/20-校园十佳学生评选办法（2026年版）.md",
+      "sha256": "7843ae4332fe005cca4dc903566357c6f741e5a450ac007027409de63ae3160b",
+      "bytes": 2619,
+      "file_type": "md",
+      "title": "校园十佳学生评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
+    },
+    {
+      "document_id": "01MAE3DJBG533J5V1YEY9QKJM3",
+      "source_file": "demo/21-优秀共青团员评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/21-优秀共青团员评选办法（2026年版）.md",
+      "sha256": "8af71a380e44850603c5a75a6da9882d3a0956715f9e2c01aa77dbf4d2fca545",
+      "bytes": 2680,
+      "file_type": "md",
+      "title": "优秀共青团员评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
+    },
+    {
+      "document_id": "01MAE3DJDK3VDQVPNYVEPMD2K9",
+      "source_file": "demo/22-优秀学生干部评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/22-优秀学生干部评选办法（2026年版）.md",
+      "sha256": "e196f5b6e165167a6046f253d285453ea805c841f8406bca3bee14039951f9ef",
+      "bytes": 2725,
+      "file_type": "md",
+      "title": "优秀学生干部评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
+    },
+    {
+      "document_id": "01MAE3DJFMY67YYCAD381WKQGA",
+      "source_file": "demo/23-三好学生评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/23-三好学生评选办法（2026年版）.md",
+      "sha256": "e986c3a35ba7f4b1a95ca71aa4f7bc65ba36a9b23592d7eca7492c8442e2b58a",
+      "bytes": 2427,
+      "file_type": "md",
+      "title": "三好学生评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
+    },
+    {
+      "document_id": "01MAE3DJJ06SV107T4N5Z6FZAT",
+      "source_file": "demo/24-优秀毕业生评选办法（2026年版）.md",
+      "curated_file": "knowledge/curated/24-优秀毕业生评选办法（2026年版）.md",
+      "sha256": "5dc7a41c83e3e4d53be27ba60733af785a06b49a7bd1c75e81dd2eca385272a8",
+      "bytes": 2504,
+      "file_type": "md",
+      "title": "优秀毕业生评选办法（2026年版）",
+      "version_label": "2026年版（仅文件名标注）",
+      "effective_status": "unknown",
+      "published_at": null,
+      "academic_year": null,
+      "supersedes_id": null,
+      "source_kind": "ai_generated_demo",
+      "scope_note": "AI生成的示例大学演示语料，非正式政策；发布日期、生效日与替代关系未载明，不作为办事依据。",
+      "chunks": 5,
+      "pages": null
     }
   ],
   "totals": {
-    "documents": 20,
-    "chunks": 141
+    "documents": 25,
+    "chunks": 166
   }
 }

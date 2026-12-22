@@ -127,13 +127,6 @@ const today = computed(() =>
   new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }),
 )
 
-/** 欢迎区的一行服务提示：学生与管理员看到的不一样，但都只说"能做什么"，不写建设进度。 */
-const serviceHint = computed(() =>
-  auth.isAdmin
-    ? '在这里查看数据、管理用户，维护政策与规则。'
-    : '待办、近期安排和校园事务都从这里开始。',
-)
-
 /** R26：学生看事务快捷入口；管理员不再出现资格匹配，改为管理入口。 */
 const quickActions = computed(() => auth.isAdmin
   ? [
@@ -201,7 +194,6 @@ function goCalendar(item: CalendarItem) {
       <div class="hero-text">
         <h2>{{ greeting }}，{{ auth.displayName }}</h2>
         <p class="sub">{{ today }}</p>
-        <p class="hero-hint">{{ serviceHint }}</p>
       </div>
     </div>
 
@@ -505,12 +497,6 @@ function goCalendar(item: CalendarItem) {
 .hero-text h2 {
   margin: 0;
   font-size: 24px;
-}
-
-.hero-hint {
-  margin: var(--space-1) 0 0;
-  color: var(--c-text-2);
-  font-size: 12.5px;
 }
 
 .hero-actions {

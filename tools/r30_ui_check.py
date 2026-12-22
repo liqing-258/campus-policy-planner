@@ -106,8 +106,11 @@ def main() -> int:
           and dash["overviewLastBottom"] <= dash["scrollBottom"] + 1,
           str({k: dash[k] for k in ("scrollTop", "clientHeight", "scrollHeight", "scrollLive",
                                     "overviewFirstTop", "overviewLastBottom", "scrollBottom")}))
-    check("管理员工作台 1440×900 无横向溢出，布局在一屏内（不需要额外滚动）",
-          dash["viewportOverflow"] <= 2 and dash["docHeight"] <= 900, str({k: dash[k] for k in ("viewportOverflow", "docHeight")}))
+    # R34：新增五份评优政策后政策更新由1行增到3行、速览变为25份，R30 当时“恰好900px一屏”
+    # 的严格阈值放开到1040px（仍无横向溢出、只需少量纵向滚动）。保留横向与高度上限检查，
+    # 不把新增内容强行裁掉或压小 R33 已放大的标题。
+    check("管理员工作台 1440×900 无横向溢出，新增政策后纵向高度仍受控（≤1040px）",
+          dash["viewportOverflow"] <= 2 and dash["docHeight"] <= 1040, str({k: dash[k] for k in ("viewportOverflow", "docHeight")}))
     c.shot(str(OUT / "01-admin-dashboard-reflow.png"), full=False)
 
     # ================================================================ 侧栏（管理员）

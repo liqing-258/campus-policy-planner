@@ -484,7 +484,6 @@ function search() {
     <header class="page-head">
       <div>
         <h2>政策知识库</h2>
-        <p class="muted small">浏览政策文件与原文片段，查看版本和效力说明。</p>
       </div>
       <div class="head-actions">
         <input v-model="keyword" class="search" placeholder="按标题搜索" @keyup.enter="search" />

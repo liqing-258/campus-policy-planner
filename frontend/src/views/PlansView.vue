@@ -143,7 +143,6 @@ onMounted(loadPlans)
     <header class="page-head">
       <div>
         <h2>计划与任务</h2>
-        <p class="muted small">计划由匹配结果生成，确认后才保存；在这里安排步骤、截止时间和完成进度。</p>
       </div>
     </header>
 

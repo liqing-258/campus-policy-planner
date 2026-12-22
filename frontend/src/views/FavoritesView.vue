@@ -141,7 +141,6 @@ onMounted(async () => {
     <header class="page-head">
       <div>
         <h2>我的收藏</h2>
-        <p class="muted small">常用的政策、指南、问答和办理事项会保存在这里，状态与原文以知识库当前内容为准。</p>
       </div>
     </header>
 
@@ -269,7 +268,9 @@ onMounted(async () => {
 }
 
 .search-row input {
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   padding-left: 32px;
   min-height: 40px;
   border: 1px solid var(--c-border);
@@ -278,6 +279,16 @@ onMounted(async () => {
   font-family: inherit;
   font-size: 14px;
   color: var(--c-text);
+}
+
+/* R34：输入框占剩余宽度，按钮按内容定宽并禁止换行——避免“搜索”被挤成竖排。 */
+.search-row .btn {
+  flex: 0 0 auto;
+  min-width: 76px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .chips {

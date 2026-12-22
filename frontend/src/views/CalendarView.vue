@@ -496,9 +496,6 @@ function kindLabel(item: CalendarItem): string {
     <header class="page-head">
       <div>
         <h2>校园日历</h2>
-        <p class="muted small">
-          把待办、个人日程和政策时间节点放在一起。原文未给年份的日期会先放在「待确认日期」，由你确认后再进入日历。
-        </p>
       </div>
       <div class="tail">
         <button class="btn" @click="openCreate">+ 新建日程</button>

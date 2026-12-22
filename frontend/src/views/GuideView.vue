@@ -148,9 +148,6 @@ onBeforeUnmount(() => {
     <div class="page-head">
       <div>
         <h2>校园事务指南</h2>
-        <p class="sub">
-          按事项查看条件、材料与办理步骤。
-        </p>
       </div>
       <div class="tail">
         <span v-if="stats" class="tag">

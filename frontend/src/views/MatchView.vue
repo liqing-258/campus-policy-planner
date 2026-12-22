@@ -548,9 +548,39 @@ const grouped = computed(() => {
 })
 
 const currentDoc = computed(() => documents.value.find((d) => d.id === match.documentId))
-const groups = computed(() =>
-  match.documentId ? groupsByDoc.value[match.documentId] ?? [] : [],
+/**
+ * R34：申请奖项下拉汇总所有可匹配文件里的奖项，并用 optgroup 标出所属政策；
+ * 选中其他文件的奖项时自动切换政策文件。此前下拉只有当前文件的奖项，
+ * 新加的评优项目要切换文件后才看得到。
+ */
+const awardGroups = computed(() =>
+  documents.value
+    .map((doc) => ({ docId: doc.id, title: doc.title, groups: groupsByDoc.value[doc.id] ?? [] }))
+    .filter((row) => row.groups.length),
 )
+const selectedAwardValue = computed(() => {
+  if (!match.documentId || !match.targetGroup) return ''
+  if (!(groupsByDoc.value[match.documentId] ?? []).includes(match.targetGroup)) return ''
+  return `${match.documentId}::${match.targetGroup}`
+})
+
+async function selectAward(event: Event) {
+  const raw = (event.target as HTMLSelectElement).value
+  if (!raw) {
+    match.targetGroup = ''
+    return
+  }
+  const sep = raw.indexOf('::')
+  if (sep < 0) return
+  const docId = raw.slice(0, sep)
+  const group = raw.slice(sep + 2)
+  if (!(groupsByDoc.value[docId] ?? []).includes(group)) return
+  const switchingDoc = match.documentId !== docId
+  match.documentId = docId
+  // watch(documentId) 在下一拍清空旧奖项；等它跑完再写入本次选中的奖项。
+  if (switchingDoc) await nextTick()
+  match.targetGroup = group
+}
 
 /**
  * 挂载时只拉文件列表——会话恢复已经在 setup 顶部同步做完了（见那里的注释）。
@@ -622,9 +652,6 @@ watch(
     <header class="page-head">
       <div>
         <h2>资格匹配</h2>
-        <p class="muted small">
-          逐条核对已复核的政策条件，分清符合、不符合与无法判定。
-        </p>
       </div>
     </header>
 
@@ -653,11 +680,17 @@ watch(
             </option>
           </select>
         </label>
-        <label v-if="groups.length" class="field award">
+        <label v-if="awardGroups.length" class="field award">
           <span>申请奖项</span>
-          <select v-model="match.targetGroup" class="select">
-            <option value="">不区分奖项（比对全部条件）</option>
-            <option v-for="g in groups" :key="g" :value="g">{{ g }}</option>
+          <select class="select" :value="selectedAwardValue" @change="selectAward">
+            <option value="">不区分奖项</option>
+            <optgroup v-for="row in awardGroups" :key="row.docId" :label="row.title">
+              <option
+                v-for="g in row.groups"
+                :key="`${row.docId}::${g}`"
+                :value="`${row.docId}::${g}`"
+              >{{ g }}</option>
+            </optgroup>
           </select>
         </label>
       </div>

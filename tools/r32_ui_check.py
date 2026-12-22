@@ -188,8 +188,8 @@ def main() -> int:
       focus:document.activeElement===document.querySelector('input[type=search]'),
       loadingText:document.body.innerText.includes('正在读取政策原文'),
     }))()""")
-    check("响应回来后按“奖”显示9项结果；全程没有一闪而过的 loading/空列表",
-          bool(got_first) and "9 项" in after_first["title"] and after_first["cards"] == 9
+    check("响应回来后按“奖”显示14项结果（新增评奖评优指南也匹配）；全程没有一闪而过的 loading/空列表",
+          bool(got_first) and "14 项" in after_first["title"] and after_first["cards"] == 14
           and after_first["focus"] and not after_first["loadingText"],
           str(after_first))
     c.shot(str(OUT / "03-guides-search-one-char-no-flash.png"), full=False)
@@ -220,15 +220,16 @@ def main() -> int:
           and float(full["itemFont"].replace("px", "")) >= 16.5)
     c.shot(str(OUT / "04-guides-search-scholarship-button-and-fonts.png"), full=False)
 
-    # 清空按钮可点击，回到全部34项/分类总览
+    # 清空按钮可点击，回到全部事项/分类总览
     c.eval("document.querySelector('.search-row .btn').click(); true")
     got_clear = c.wait_for("[...document.querySelectorAll('.block-title')].some(e=>e.innerText.includes('全部事项')) && !!document.querySelector('.category-grid')", 12)
     time.sleep(.3)
     cleared = c.eval("""(() => ({val:document.querySelector('input[type=search]').value,
       cats:document.querySelectorAll('.category-card').length, cards:document.querySelectorAll('.item-head strong').length,
       overflow:document.documentElement.scrollWidth-window.innerWidth}))()""")
-    check("点清空后回全部34项与8个分类总览，输入框清空且无横向溢出",
-          bool(got_clear) and cleared["val"] == "" and cleared["cats"] == 8 and cleared["cards"] == 34 and cleared["overflow"] <= 2,
+    check("点清空后回全部事项与8个分类总览，输入框清空且无横向溢出",
+          bool(got_clear) and cleared["val"] == "" and cleared["cats"] == 8
+          and cleared["cards"] == before_cards and cleared["overflow"] <= 2,
           str(cleared))
 
     # ------------------------------------------------------- 4. 详情页全部分区小标题

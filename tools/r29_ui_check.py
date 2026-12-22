@@ -53,9 +53,14 @@ def main() -> int:
     by_title = {d["title"]: d for d in docs}
     d25 = by_title.get("本科生奖学金评审办法（2025年版）", {})
     d26 = by_title.get("本科生奖学金评审办法（2026年版）", {})
-    new_titles = ["优秀学生标兵评选办法（2026年版）", "校级助学金评审办法（2026年版）"]
-    check("新克隆/升级后的知识库为20份，含新增两份演示政策",
-          len(docs) == 20 and all(t in by_title for t in new_titles),
+    new_titles = [
+        "优秀学生标兵评选办法（2026年版）", "校级助学金评审办法（2026年版）",
+        "校园十佳学生评选办法（2026年版）", "优秀共青团员评选办法（2026年版）",
+        "优秀学生干部评选办法（2026年版）", "三好学生评选办法（2026年版）",
+        "优秀毕业生评选办法（2026年版）",
+    ]
+    check("新克隆/升级后的知识库为25份，含R29新增两份与R34新增五份评优政策",
+          len(docs) == 25 and all(t in by_title for t in new_titles),
           f"{len(docs)} 份 / " + str([t for t in new_titles if t in by_title]))
 
     # ================================================================ 管理员：表格
