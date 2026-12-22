@@ -43,7 +43,8 @@ R24 的完整审查、修复、验证与交付材料见：
 - [R32 四图细节优化报告](docs/80-国赛优化/R32-四图细节优化报告.md)
 - [R33 个人资料文案与全站小标题字号统一优化报告](docs/80-国赛优化/R33-个人资料文案与全站小标题字号统一优化报告.md)
 - [R34 评优项目扩充与四图细节优化报告](docs/80-国赛优化/R34-评优项目扩充与四图细节优化报告.md)
-- [R35 下拉统一与政策问答文本清理报告](docs/80-国赛优化/R35-下拉统一与政策问答文本清理报告.md)（最新业务细节）
+- [R35 下拉统一与政策问答文本清理报告](docs/80-国赛优化/R35-下拉统一与政策问答文本清理报告.md)
+- [R36 智能问答提问框上移优化报告](docs/80-国赛优化/R36-智能问答提问框上移优化报告.md)（最新业务细节）
 
 > 若某份报告尚未列出，以 `docs/80-国赛优化/` 下的实际文件为准；不要引用 R24-A 审查前旧文档中的历史测试数作当前结论。
 
@@ -190,6 +191,9 @@ Set-Location ..
 # R35 全站下拉统一、政策/问答模板声明清理、申请奖项只列奖项、工作台文案/快捷入口字号
 .venv\Scripts\python.exe tools\r35_ui_check.py http://127.0.0.1:5001
 
+# R36 智能问答提问框上移一点（三档视口 + 聚焦建议条不压回）
+.venv\Scripts\python.exe tools\r36_ui_check.py http://127.0.0.1:5001
+
 # 交付包 SHA-256（若有 dist）
 .venv\Scripts\python.exe tools\dist_manifest.py --verify
 ```
@@ -198,7 +202,7 @@ Set-Location ..
 - 旧 `eval/qa_set.jsonl` / `eval/report.json` 是 2 份政策、24 题的历史基线，**不能代表当前 25 份语料**。R24 新评测见 `eval/r24_qa_set.jsonl` 与 `eval/r24_report.json`；具体通过数、未通过项与模型日期写在对应报告中，不在 README 编造。
 - 浏览器 E2E/响应式检查需要无头 Edge/CDP；对应脚本与结果在 `tools/`、`docs/80-国赛优化/`。若本机没安装 Edge，这部分应如实记为未执行，而不是宣称通过。
 
-## 8. R24–R35 交付与数据状态（截至 2026-12-22）
+## 8. R24–R36 交付与数据状态（截至 2026-12-22）
 
 - 25 份演示政策（**159** 个活动片段；`/health` 的全表 chunk_count=162，含3个历史软删文件片段；R34时166/169，R35清理7份markdown的孤立标题块并与首章合并后159/162）：`effective_status=unknown`，`published_at=null`，`academic_year=null`，`supersedes_id=null`；R29 新增的 `is_final_version` 当前均为 0（由管理员自主选择，不预设立场）；`knowledge/policy_manifest.json` 记录25份的 SHA-256、规范稿与 DB 对应，`scope_note` 全空；`knowledge/policy_issues.json` 记录旧24条首轮问题/冲突，均 `pending`（R34 新政策独立编写，不继承旧疑点）。
 - `demo/` 原件未改。`knowledge/curated/*.md` 是规范化检索稿，仅清理 PDF 页脚、合并版式换行拆开的数字；疑点、计算错误和冲突原样保留并标注。
@@ -231,9 +235,12 @@ Set-Location ..
 - **R35 增量**：① **下拉统一**：`MatchView` 的年级从 `input+datalist`（深色建议浮层）改为与学籍状态相同的标准 `.select`，选项随学生类型上限动态（专科1–3/本科1–4/其余1–8，含“未填写”），切换类型仍自动夹回越界年级；`RulesView` 预期值移除 datalist（保留自由输入），全站已无 `datalist/input[list]`。② **模板声明清理**：全部25份政策（demo原件PDF/DOCX/MD、uploads存储副本、document_chunks、scope_note、knowledge/curated、manifest）及历史回答/引用摘录清除“示例大学、演示语料、AI 撰写、虚构政策、非正式政策、不是任何真实院校、不作为实际/办事依据、课程项目”等模板文字，不含条款/数值改动；新文档标题前缀去掉，scope_note全空；7份markdown清理后只剩标题的孤立chunk并入第一章，活动片段166→**159**（/health 169→162，行数162含3历史软删），规则142/approved93不变，所有142条原文引文仍在对应chunk可验。`qa.py` 不再注入示例/AI资料性质声明与unknown“未标注正式日期/不能作为依据”套话，真实问答按证据正文作答；已有截图中的历史回答也清理（“是本校的一项荣誉称号”）。③ **申请奖项**：R34的optgroup政策标题全部移除，仅平铺 **8个可匹配奖项**（不区分奖项+校园十佳/优秀共青团员/优秀学生干部/三好学生/优秀毕业生/国家励志奖学金/校级助学金/优秀学生标兵申请人）；不混入“家庭经济困难的全日制本专科学生/未办理生源地贷款…/申请推免…”等非奖项对象；跨文件选奖项仍自动切政策。④ **工作台**：删除“年份待确认 N 条”+“政策原文只给了月日、没给年份。系统不替你补，补完才会进入日历。”整段文字（保留待补日期芯片），四个快捷跳转框标题字号13.5→16px。⑤ 新增 `tools/r35_clean_policy_text.py`、`tests/test_r35_clean_policy_text.py`、`tools/r35_ui_check.py`；同步修订旧prompt断言/年级表单断言/R34奖项断言。
 - **R35 验证**：后端全量 pytest **521/521**（EXIT0；R34 518 + `test_r35_clean_policy_text.py` 3条）；前端 build通过（`index-DVHIArra.css` / `index-Dwoo6Xz-.js`，115 modules）；`r35_ui_check` **30/30**；R34 `r34_ui_check` **53/53**；旧 login/browser/ask32/match29 与 R24–R33 全回归通过；新库 `--bootstrap` 实测25docs/159chunks与迁移后一致。exe已重建（见下）并在沙箱复跑 R35 30/30。详见 [R35 报告](docs/80-国赛优化/R35-下拉统一与政策问答文本清理报告.md)。
 - **R35 GitHub 同步**：R35 功能/文档提交 `7abd7f6091416c116d7f9e07aefa456980b293c0` 已推送 `origin/main`（父提交 `c1b42a1`）。经 GitHub Git Data API 上传 72 个文件 blob、重建同一 tree `508b982722ab97765ce1930d3aa5e62ff6cda76e` / commit `7abd7f60…`、`PATCH /git/refs/heads/main` 200；GitHub API 再次核对 remote main 等于该提交。该提交包含25份清理后原件与curated/manifest、app/qa/prompt与下拉/工作台改动、工具/测试、R35报告、README、技术PDF。随后补记本回执的文档提交继续推送。
+- **R36 增量**：仅 `frontend/src/views/AskView.vue`：`.composer` 底部内边距 `10px→32px`（+22px），footer仍贴视口底，输入框/提示行整体上移22px；1680×1000 box bottom944、提示行距底32px；不改输入框高度/发送/Enter/建议条/问答逻辑，无后端改动。
+- **R36 验证**：新增 `r36_ui_check` **9/9**（1680×1000 / 1440×900 / 390×844 三档均一屏、无横向溢出、提示行距底32px、聚焦建议条不压回，exe沙箱同测9/9）；`ask_flow_check` **32/32**通过；后端/API未改，R35全量pytest **521/521**沿用。前端构建通过（`index-oRvRySAX.css` / `index-GCg3cuKw.js`，115 modules）；exe重建、`verify_exe`三场景、manifest88项一致；技术PDF 8页（822,395B）。详见 [R36 报告](docs/80-国赛优化/R36-智能问答提问框上移优化报告.md)。
+- **R36 GitHub 同步**：{{R36_GITHUB_SYNC}}
 - 管理员政策内容核对的 `pending/reviewed/needs_changes` 只记录演示语料的核对，不等于官方效力。
 - 新页面：`/account`（学生可存画像；管理员只有显示名/密码）、`/admin/manage`（用户管理、政策内容核对、学生画像）。管理员写操作全部 `admin_required` 并写审计日志；不提供直接删除用户，避免破坏历史会话/任务。
-- 本地可执行交付包已按 R35 最终源码重建（`dist/` 被 gitignore，不随仓库克隆；用 `tools/build_exe.py` 可再生成）：`dist/知校校园政策助手.exe` 104.4 MB（**109,463,417B**）、SHA-256 `5097D52D98CDE7EE69804EA85FE7B56A6E0AD02E6088EFF1BC381BFD0C3D656C`。R35 重打包后 `verify_exe.py` 三场景通过（`/health` 25 份文档/162片段计，活动159）、`exe_ui_check.py` 七页实操通过（知识库“文件（25）”）、`dist_manifest.py --verify` **88 项逐项一致**；独立 exe 沙箱临时放入本地 `.env`（不进 dist）后 `r35_ui_check` **30/30**（含真实LLM问答及全库去模板声明检查）。旧 R34 交付包备份在本地 `.build/dist-r34-final-20261222`。R24 曾发现旧 dist WAL/SHM 错配导致 `invalid rootpage`，已修 `build_exe.py` 用 sqlite backup API 写一致快照并清旧附属文件，R25–R35 沿用修复并通过。
+- 本地可执行交付包已按 R36 最终源码重建（`dist/` 被 gitignore，不随仓库克隆；用 `tools/build_exe.py` 可再生成）：`dist/知校校园政策助手.exe` 104.4 MB（**109,460,871B**）、SHA-256 `F3811A0BDCE0D722CEBAAAAB57E7D8284C94C7B4D9E68A742F48678790B334ED`。R36 重打包后 `verify_exe.py` 三场景通过、`dist_manifest.py --verify` **88 项逐项一致**；exe沙箱临时放入本地 `.env`（不进 dist）后 `r36_ui_check` **9/9** 通过。旧 R35 交付包备份在本地 `.build/dist-r35-final-20261222`。R24 起 `build_exe.py` 用 sqlite backup API 写一致快照并清旧附属文件，R25–R36 沿用。
 - 真实问答、完整测试与已知限制见 [R24-C 智能问答专项优化与验证报告](docs/80-国赛优化/R24-C-智能问答专项优化与验证报告.md)、[R24-F 全系统功能回归测试报告](docs/80-国赛优化/R24-F-全系统功能回归测试报告.md) 与 `docs/80-国赛优化/` 其他材料。
 
 ### 当前已知限制（必须向评委保留）

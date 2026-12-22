@@ -1821,7 +1821,10 @@ onBeforeUnmount(() => {
   grid-column: 1;
   grid-row: 3;
   min-width: 0;
-  padding: var(--space-3) 0 10px;
+  /* R36：输入区整体上移一点，底部留出呼吸空间。
+     footer 仍贴视口底（ask_flow_check 的 gapBottom 不变），增加的是 footer 的
+     底部内边距，所以框和提示行一起向上移动22px，欢迎区/结果区可用高度相应略减。 */
+  padding: var(--space-3) 0 32px;
   border-top: 1px solid var(--c-border);
   background: var(--c-bg);
 }
