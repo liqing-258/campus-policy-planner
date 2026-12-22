@@ -290,12 +290,6 @@ function goCalendar(item: CalendarItem) {
       <p v-else class="empty small">{{ loading ? '读取中…' : '日程暂不可用' }}</p>
 
       <div v-if="agendaUndated.length" class="undated-box">
-        <div class="undated-head">
-          <strong>年份待确认 {{ agenda?.counts.undated_year_missing ?? 0 }} 条</strong>
-          <span class="muted tiny">
-            政策原文只给了月日、没给年份。系统不替你补，补完才会进入日历。
-          </span>
-        </div>
         <div class="uchips">
           <button
             v-for="item in agendaUndated"
@@ -555,7 +549,7 @@ function goCalendar(item: CalendarItem) {
 }
 
 .quick-text strong {
-  font-size: 13.5px;
+  font-size: 16px;
   color: var(--c-text);
 }
 
@@ -718,19 +712,6 @@ function goCalendar(item: CalendarItem) {
 .undated-box {
   border-top: 1px dashed var(--c-border);
   padding-top: var(--space-2);
-}
-
-.undated-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-2);
-}
-
-.undated-head strong {
-  font-size: 15px;
-  color: var(--c-unknown);
 }
 
 .uchips {

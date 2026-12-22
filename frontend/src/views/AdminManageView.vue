@@ -169,7 +169,7 @@ function switchTab(next: Tab) { tab.value = next; err.value = ''; msg.value = ''
     <template v-else-if="tab === 'reviews'">
       <section class="card">
         <h3>政策内容核对</h3>
-        <p class="muted small">这是对“演示语料内容是否已人工核对”的记录，不等于官方生效认定。当前 18 份均为 AI 撰写演示资料；未核对的内容请保持“待核对”。</p>
+        <p class="muted small">这里记录政策内容的人工核对结果；尚未核对的内容请保持“待核对”。</p>
         <div class="review-list">
           <div v-for="r in reviews" :key="r.document_id" class="review-row">
             <div class="review-head">
@@ -186,7 +186,7 @@ function switchTab(next: Tab) { tab.value = next; err.value = ''; msg.value = ''
         <h3>{{ reviews.find((x) => x.document_id === reviewEditId)?.title }}</h3>
         <div class="form-grid">
           <label>核对状态<select v-model="reviewStatus"><option value="pending">待核对</option><option value="needs_changes">需修订</option><option value="reviewed">已核对（演示）</option></select></label>
-          <label class="wide">核对说明<textarea v-model="reviewNote" rows="3" placeholder="已核对标记为已完成时必填；说明只记录演示语料内容核对，不代表官方效力。"></textarea></label>
+          <label class="wide">核对说明<textarea v-model="reviewNote" rows="3" placeholder="请填写核对依据或发现的问题。"></textarea></label>
         </div>
         <div class="actions"><button class="btn btn-sm" @click="saveReview">保存核对状态</button><button class="btn btn-sm btn-ghost" @click="reviewEditId = ''">取消</button></div>
       </section>

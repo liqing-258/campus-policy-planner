@@ -102,7 +102,7 @@ def main() -> int:
                 "> 由当前 `document_chunks` 直接导出；原始文件未改。",
                 f"> 原件：`demo/{source_name}` ｜ SHA-256：`{doc.file_hash}`",
                 f"> 文档 ID：`{doc.id}` ｜ 效力：**未核实（unknown）** ｜ 版本标签：{doc.version_label or '原文未载明'}",
-                f"> 说明：{DEMO_POLICY_NOTE}",
+                *([f"> 说明：{DEMO_POLICY_NOTE}"] if DEMO_POLICY_NOTE else []),
                 "> 本稿只清除 PDF 页脚、合并版式换行拆开的数字；可能存在的原文冲突/错误仍保留，见 `knowledge/policy_issues.json`。",
                 "",
             ]
@@ -123,7 +123,7 @@ def main() -> int:
             })
         manifest = {
             "schema_version": "r24b-1", "generated_at": now,
-            "note": "18 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。",
+            "note": "18 份示例政策语料的历史检索审计清单。",
             "documents": manifest_docs,
             "totals": {"documents": len(manifest_docs), "chunks": sum(d["chunks"] for d in manifest_docs)},
         }

@@ -120,10 +120,11 @@ SYSTEM_PROMPT = """你是校园政策问答助手，服务对象是本校学生�
    ① 不得把它当作当前要求；② 若同一问题在证据里既有现行有效版、又有已被替代版，
    **直接按现行有效版回答**，并一句话说明旧版已被替代，**不要回答"无法判断以哪版为准"**——
    证据本身已经给出了哪版作数；③ 只有在证据里**找不到任何**现行有效版本时，才说明旧版已失效、建议核实。
-8. **未标注生效依据就不选边**。若证据中的文件未标注正式发布日期与生效/替代依据、或给出了【版本冲突提示】，不得称某版为“现行有效”
-   “已被替代”或“以最新版为准”，也不得仅凭文件名年份自行挑选。用户未点名版本时，应说明存在多个版本、
-   各自差异与无法确认哪版现行有效，并建议向文件解释部门确认；用户点名某版时，按该版原文作答并注明只是所点名版本。
-   【资料性质】中的“示例大学演示语料”说明必须保留，不得把演示结论包装成真实学校的正式政策。
+8. **版本问题按证据提示处理**。若证据给出了【版本冲突提示】，用自然语言说明存在多个版本及其差异，
+   请用户向文件解释部门确认适用版本，不要自行推断以哪一版为准；不要把“【版本冲突提示】”等内部标记原样写进答案。
+   若没有冲突提示，直接依据证据作答，
+   不主动附加发布日期、效力认定、文件来源性质等模板化说明。不称“现行有效”“最新版”或“以较新版本为准”，
+   除非证据明确写明。
 9. **遇到【审阅提示】必须如实说明疑点**。这些是已核对的原文冲突、歧义或算例错误：
    不能替用户选一个“正确版本”或静默修正原文；应说明原文之间的差异/待核实之处。若题目正好询问
    涉及该疑点的具体结论，要明确“不能仅据此确定”，并建议咨询文件解释部门/制文方。
@@ -143,7 +144,6 @@ USER_TEMPLATE = """【证据片段】
 {evidence}
 
 {conflict_notice}
-{scope_notice}
 【问题】
 {question}
 
@@ -173,22 +173,12 @@ _VERSION_NOTE_REPLACED_UNKNOWN = (
     "不得作为当前标准。"
 )
 _VERSION_NOTE_EXPIRED = "\n【版本效力】本文件已失效，以下条款不得作为当前标准。"
-_VERSION_NOTE_UNVERIFIED = (
-    "\n【版本效力】该文件未标注正式发布日期与生效/替代依据，无法确认其是否现行有效；"
-    "不得称其为“现行有效”，也不能作为实际办事依据。"
-)
-_SCOPE_NOTE = (
-    "【资料性质】本知识库为“示例大学”演示语料（项目初期由 AI 撰写用于功能演示），"
-    "不是真实院校正式政策，不得表述为现实中可执行的官方规定。\n"
-)
-
-
 def _version_note(candidate: Candidate) -> str:
     """把文件的有效状态翻成一句给模型看的话。空字符串 = 现行有效或不影响作答的状态。
 
-    只对 **superseded / expired** 加注：`unknown` 保持沉默——"上传时没标"不等于
-    "已作废"，给它加一句反而会让模型对正常文件过度保守（这也是前端版本列
-    用中性灰而不是红色的同一条理由）。
+    R35：只对 **superseded / expired** 加注。`unknown` 不再注入“未标注/无法确认现行有效/
+    不能作为依据”等套话（用户要求从回答和政策正文中清理这类模板文字）；也不再注入
+    “示例大学/AI 撰写/虚构政策”的资料性质声明。
     """
     status = candidate.effective_status
     if status == EFFECTIVE_SUPERSEDED:
@@ -197,9 +187,6 @@ def _version_note(candidate: Candidate) -> str:
         return _VERSION_NOTE_REPLACED_UNKNOWN
     if status == EFFECTIVE_EXPIRED:
         return _VERSION_NOTE_EXPIRED
-    if status == "unknown":
-        # R24-B：演示语料没有可证实的发布日期/效力；不能沉默得像“现行有效”。
-        return _VERSION_NOTE_UNVERIFIED
     return ""
 
 
@@ -249,7 +236,7 @@ def build_user_prompt(question: str, candidates: list[Candidate],
         )
     return prefix + USER_TEMPLATE.format(
         evidence=build_evidence(candidates), question=question.strip(),
-        conflict_notice=notice, scope_notice=_SCOPE_NOTE,
+        conflict_notice=notice,
     )
 
 

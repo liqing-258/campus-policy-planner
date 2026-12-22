@@ -70,12 +70,14 @@ def test_unverified_status_is_visible_and_conflict_does_not_pick_version(app):
         ev = build_evidence(candidates)
         prompt = build_user_prompt("奖学金申请条件与材料", candidates)
         conflict = versions.detect(candidates)[0]
-    assert "未标注正式发布日期与生效/替代依据" in ev
+    # R35：unknown 不再向模型注入“未标注日期/无法确认现行有效/不作为依据”的模板化免责声明。
+    assert "未标注正式发布日期与生效/替代依据" not in ev
+    assert "不能作为实际办事依据" not in ev
     assert "效力未核实" not in ev  # R28：界面不再使用这个旧标签
     assert "【版本冲突提示】" in prompt
     assert "不能仅按文件名年份自行选择" in conflict["hint"]
     assert "较新且有效的一份为准" not in conflict["hint"]
-    assert "【资料性质】" in prompt and "演示语料" in prompt
+    assert "【资料性质】" not in prompt and "演示语料" not in prompt and "示例大学" not in prompt
 
 
 def test_retrieval_mode_never_claims_vector_just_because_env_set(app):

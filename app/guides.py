@@ -708,7 +708,7 @@ def _unwrap(lines: list[str]) -> list[str]:
 def _clean(content: str, section: str | None, doc_title: str) -> str:
     lines = [line.strip() for line in content.splitlines()]
     lines = [line for line in lines if line and not _PAGE_RE.match(line)]
-    # 首行常是文件标题（示例数据里带「示例大学」前缀，不能只做等值比较）
+    # 首行常是文件标题，允许带装饰性前后缀，不只做等值比较
     if lines and (lines[0] == doc_title or lines[0].endswith(doc_title)):
         lines.pop(0)
     if lines and section and lines[0] == section:

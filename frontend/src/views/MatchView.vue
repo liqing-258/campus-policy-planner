@@ -105,8 +105,6 @@ type Field = {
   /** 数值字段的取值范围：用于越界校验，也写进提示文字 */
   min?: number
   max?: number
-  /** 只接受整数（年级）：小数点在输入时就被抹掉 */
-  integer?: boolean
   /** 枚举字段用下拉，避免用户照着英文枚举值猜怎么写 */
   options?: { value: string; label: string }[]
   /** R18：画像分组——按业务含义归类，表单不再平铺九格 */
@@ -145,12 +143,11 @@ const fields: Field[] = [
   {
     key: 'grade',
     label: '年级',
-    // hint 在模板里由 hintOf() 动态拼：上限随学生类型走（专科 1–3 / 本科 1–4 / 其余 1–8）
+    // R35：与“学籍状态”等枚举字段统一使用标准 select；候选项随学生类型上限变化
+    // （专科 1–3 / 本科 1–4 / 其余 1–8）
     hint: '',
     type: 'number',
     group: 'enrollment',
-    // 年级只有整数：`2.5 年级`没有任何含义，小数点在输入时就被抹掉
-    integer: true,
     min: GRADE_MIN,
     // 不写 max：它是动态的，见 boundsOf()
   },
@@ -265,9 +262,7 @@ function boundsOf(f: Field): { min?: number; max?: number } {
   return { min: f.min, max: f.max }
 }
 
-/** 年级输入框的提示：把当前上限说出来，用户才不用猜为什么 5 被改成 4 */
 function hintOf(f: Field): string {
-  if (f.key === 'grade') return `${GRADE_MIN}–${match.gradeMax}，可选可输`
   return f.hint
 }
 
@@ -291,18 +286,14 @@ function textOf(key: string): string {
  * 而它的上下箭头是系统浅色控件，深色主题里既刺眼又没用（年级 1–8 键盘更快），
  * 只能整个隐藏——那还不如一开始就用 text + inputmode，自己管字符。
  *
- * **`integer` 字段（年级）连小数点也不留**：`2.5 年级`没有含义，
- * 而 `+ / -` 这类符号在上面这条正则里本来就已经被抹掉了。
  */
 function onNumberInput(f: Field, event: Event) {
   const el = event.target as HTMLInputElement
   const raw = el.value
-  let next = raw.replace(f.integer ? /[^\d]/g : /[^\d.]/g, '')
-  if (!f.integer) {
-    const dot = next.indexOf('.')
-    if (dot >= 0) {
-      next = next.slice(0, dot + 1) + next.slice(dot + 1).replace(/\./g, '')
-    }
+  let next = raw.replace(/[^\d.]/g, '')
+  const dot = next.indexOf('.')
+  if (dot >= 0) {
+    next = next.slice(0, dot + 1) + next.slice(dot + 1).replace(/\./g, '')
   }
   // 只在真的改了字符时才回写 DOM：否则会把光标弹到末尾，
   // 在中间插一位数字时光标乱跳。
@@ -314,9 +305,9 @@ function onNumberInput(f: Field, event: Event) {
  * 失焦时统一"写法"，并按字段性质决定越界值怎么处理。
  *
  * **两类字段两种策略，故意的**：
- * - **年级夹取到边界**。它的合法域由学生类型决定（专科没有第 5 年），
- *   输 5 不是"可能算错了"，而是"这个值不存在"，夹到 3 是纠正非法输入。
- *   用户的要求也是这一条：超过 3 固定 3，低于 1 固定 1。
+ * - **年级的合法域由学生类型决定**（专科没有第 5 年）。R35 改为标准下拉后，
+ *   界面只能选择 1..当前上限；仍保留夹取兜底，处理会话缓存/旧版本留下的越界值，
+ *   以及切换学生类型后原年级超出新上限的情况。
  * - **其余数值字段不夹取**。绩点填 9 有可能真的算错了，
  *   悄悄改成 5 等于替用户编了一个成绩，他还以为自己填的就是 5。
  *   这类越界原样留着，由下面那行红字指出来。
@@ -351,7 +342,7 @@ watch(() => profile.student_type, () => {
   }
   const bounded = Math.min(Math.max(Math.round(value), GRADE_MIN), match.gradeMax)
   if (String(bounded) !== profile.grade) profile.grade = String(bounded)
-})
+}, { immediate: true })
 
 /** 越界或非法的字段：列出来并禁用提交，而不是静默纠正成边界值 */
 const invalidFields = computed(() =>
@@ -549,15 +540,29 @@ const grouped = computed(() => {
 
 const currentDoc = computed(() => documents.value.find((d) => d.id === match.documentId))
 /**
- * R34：申请奖项下拉汇总所有可匹配文件里的奖项，并用 optgroup 标出所属政策；
- * 选中其他文件的奖项时自动切换政策文件。此前下拉只有当前文件的奖项，
- * 新加的评优项目要切换文件后才看得到。
+ * R34：申请奖项下拉汇总所有可匹配文件里的奖项；选中其他文件的奖项时自动
+ * 切换政策文件。R35：只展示真正的奖项，不再显示政策文件分组标题；自定义
+ * 政策中非奖项的适用对象（如“家庭经济困难的全日制本专科学生”）不进入该下拉。
  */
 const awardGroups = computed(() =>
   documents.value
     .map((doc) => ({ docId: doc.id, title: doc.title, groups: groupsByDoc.value[doc.id] ?? [] }))
     .filter((row) => row.groups.length),
 )
+const awardOptions = computed(() => {
+  const options: { docId: string; group: string; value: string }[] = []
+  const seen = new Set<string>()
+  for (const row of awardGroups.value) {
+    for (const group of row.groups) {
+      // 演示语料的奖项 target_group 统一命名为「奖项名 + 申请人」；普通适用对象、
+      // 贷款办理对象、推免对象不是“奖项”，不进申请奖项下拉，但仍可按原逻辑匹配。
+      if (!group.endsWith('申请人') || seen.has(group)) continue
+      seen.add(group)
+      options.push({ docId: row.docId, group, value: `${row.docId}::${group}` })
+    }
+  }
+  return options
+})
 const selectedAwardValue = computed(() => {
   if (!match.documentId || !match.targetGroup) return ''
   if (!(groupsByDoc.value[match.documentId] ?? []).includes(match.targetGroup)) return ''
@@ -680,17 +685,13 @@ watch(
             </option>
           </select>
         </label>
-        <label v-if="awardGroups.length" class="field award">
+        <label v-if="awardOptions.length" class="field award">
           <span>申请奖项</span>
           <select class="select" :value="selectedAwardValue" @change="selectAward">
             <option value="">不区分奖项</option>
-            <optgroup v-for="row in awardGroups" :key="row.docId" :label="row.title">
-              <option
-                v-for="g in row.groups"
-                :key="`${row.docId}::${g}`"
-                :value="`${row.docId}::${g}`"
-              >{{ g }}</option>
-            </optgroup>
+            <option v-for="option in awardOptions" :key="option.value" :value="option.value">
+              {{ option.group }}
+            </option>
           </select>
         </label>
       </div>
@@ -725,29 +726,12 @@ watch(
             <option value="">未填写</option>
             <option v-for="opt in f.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
-          <!--
-            年级：可下拉选，也可以直接输。
-            用原生 datalist 而不是自绘下拉面板——自绘的焦点管理、键盘导航、
-            点击外部关闭是三处各有各的 bug，而这里只需要 1..N 这几个数字。
-            datalist 天生"点开有候选、也可以不理它直接打字"，正好是用户要的交互。
-          -->
-          <template v-else-if="f.key === 'grade'">
-            <input
-              :value="profile.grade"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              list="grade-options"
-              :placeholder="hintOf(f)"
-              :aria-invalid="invalidFields.includes(f.label)"
-              :class="{ bad: invalidFields.includes(f.label) }"
-              @input="onNumberInput(f, $event)"
-              @blur="normalizeNumber(f)"
-            />
-            <datalist id="grade-options">
-              <option v-for="n in match.gradeOptions" :key="n" :value="String(n)">{{ n }} 年级</option>
-            </datalist>
-          </template>
+          <!-- R35：年级不再用 input+datalist（系统深色建议浮层与白色 select 不一致），
+               改标准 select，选项动态跟随当前学生类型的年级上限。 -->
+          <select v-else-if="f.key === 'grade'" v-model="profile.grade" class="select">
+            <option value="">未填写</option>
+            <option v-for="n in match.gradeOptions" :key="n" :value="String(n)">{{ n }} 年级</option>
+          </select>
           <input
             v-else-if="f.type === 'number'"
             :value="profile[f.key]"

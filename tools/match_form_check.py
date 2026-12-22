@@ -8,11 +8,11 @@ Vue 会把值转成 number 写回，接着 `.replace()` / `.trim()` 抛 TypeErro
 
 1. 学生类型是下拉，且含本科/专科等中文选项
 2. 数值字段里不存在 `type="number"`（原生上下箭头连带消失，不用改颜色）
-3. 往年级/绩点/已修学分里塞 `-4` 这类粘贴值：页面不崩、负号被抹掉
-4. 塞越界值 `99`：**两类字段行为不同，按设计来**——年级夹取到边界（合法域由学生类型决定，
-   「第 5 年」是不存在的值）；绩点/学分不夹取，原样保留 + 红字 + 禁用提交
+3. 往绩点/已修学分里塞 `-4` 这类粘贴值：页面不崩、负号被抹掉
+4. 年级 R35 起为标准 select（与学籍状态同款，不再用 input+datalist 深色浮层），
+   选项随学生类型上限变化，切换类型时原值越界自动夹回；绩点/学分越界不夹取，原样保留 + 红字 + 禁用提交
 5. 改成合法值：提示消失、按钮恢复可点
-6. 失焦只统一写法（`007` → `7`），不改数值
+6. 两步失焦只统一小数写法；年级为受控下拉，不再有 `007` 自由输入路径
 7. 闭环走一遍：开始匹配 →「生成计划草稿」→「确认并写入任务中心」（草稿任务真的落库，
    结束后按 id 精确删除）——这一段是演示第 5 步的地面真值
 8. 全程零 JS 异常
@@ -37,7 +37,7 @@ sys.path.insert(
 from cdp import Cdp, launch  # noqa: E402
 
 # 用户点名的三个"不可能为负"的字段
-NUMERIC_LABELS = ("年级", "平均学分绩点", "已修学分")
+NUMERIC_LABELS = ("平均学分绩点", "已修学分")
 
 
 def main() -> int:
@@ -112,7 +112,21 @@ def main() -> int:
     check("下拉含「全日制在校本科生」", "全日制在校本科生" in opts, f"{len(opts)} 项")
     check("下拉含「全日制在校专科生」", "全日制在校专科生" in opts)
 
-    # ---------- 2. 数值字段不再用 type=number ----------
+    # ---------- 2. 全部下拉统一为标准 select；两个剩余数值字段不用 type=number ----------
+    grade = c.eval(f"""(() => {{
+      {helper}
+      const f = window.__f('年级');
+      const el = f?.querySelector('select,input');
+      return el ? {{tag:el.tagName, options:[...el.options||[]].map(o=>o.textContent.trim()),
+        value:el.value, dataLists:document.querySelectorAll('datalist').length,
+        hasList:!!el.getAttribute('list')}} : null;
+    }})()""")
+    check("年级改为标准白底 select，不再是 input+datalist 深色建议浮层",
+          bool(grade) and grade["tag"] == "SELECT" and grade["dataLists"] == 0 and not grade["hasList"],
+          str(grade))
+    check("年级下拉首项未填写、候选项 1–8 年级（未选学生类型默认上限8）",
+          bool(grade) and grade["options"] == ["未填写"] + [f"{i} 年级" for i in range(1, 9)],
+          str(grade.get("options") if grade else None))
     nums = c.eval("document.querySelectorAll('.profile-grid input[type=\"number\"]').length")
     check("数值框里没有原生 number（上下箭头结构上不存在）", nums == 0, f"{nums} 个")
     modes = c.eval(f"""(() => {{
@@ -123,16 +137,14 @@ def main() -> int:
       }});
     }})()""")
     by_label = {m["label"]: m for m in (modes or [])}
-    check("三个数值框都是 text + 数字键盘提示",
+    check("绩点与已修学分两个数值框都是 text + 数字键盘提示",
           all(m["type"] == "text" and m["inputmode"] in ("numeric", "decimal")
               for m in (modes or [])),
           str([(m["label"], m["type"], m["inputmode"]) for m in (modes or [])]))
-    # 年级是整数（1–8）→ numeric；绩点/学分可带小数 → decimal。两者都给数字键盘，
-    # 但小数点键只该出现在真能填小数的字段上。
-    check("年级 numeric、绩点/学分 decimal（整数与小数分开）",
-          by_label.get("年级", {}).get("inputmode") == "numeric"
-          and all(by_label.get(k, {}).get("inputmode") == "decimal"
-                  for k in ("平均学分绩点", "已修学分")),
+    # 年级已是 select；绩点/学分可带小数 → decimal。
+    check("绩点/学分 inputmode=decimal（可带小数）",
+          all(by_label.get(k, {}).get("inputmode") == "decimal"
+              for k in ("平均学分绩点", "已修学分")),
           str({k: v.get("inputmode") for k, v in by_label.items()}))
 
     def type_into(label: str, value: str, blur: bool = False) -> None:
@@ -152,7 +164,18 @@ def main() -> int:
             }})()""")
             time.sleep(0.15)
 
-    # ---------- 3. 负数：三个字段逐个试 ----------
+    def set_select(label: str, value: str) -> None:
+        c.eval(f"""(() => {{
+          {helper}
+          const el = window.__f({label!r}).querySelector('select');
+          el.value = {value!r};
+          el.dispatchEvent(new Event('input', {{bubbles: true}}));
+          el.dispatchEvent(new Event('change', {{bubbles: true}}));
+          return true;
+        }})()""")
+        time.sleep(.2)
+
+    # ---------- 3. 负数：剩余两个自由输入数值字段逐个试 ----------
     for label in NUMERIC_LABELS:
         type_into(label, "-4")
         got = c.eval(field_js(label))
@@ -166,16 +189,19 @@ def main() -> int:
 
     # ---------- 4. 越界：不静默纠正 ----------
     c.clear_events()
-    # 设计 §8 的表单校验表把数值字段分成两类：
-    #   年级 —— **夹取到边界**（合法域由学生类型决定，「专科第 5 年」不是填错了，是这个值不存在）
-    #   绩点 / 排名 / 学分 —— **不夹取**（「绩点 9」是算错了，悄悄改成 5 等于替用户编成绩）
-    # 这一段原本把两类的期望写反（要求年级也原样保留），于是恒定 4 项失败；
-    # 而产品实现与设计一致。按设计改测试：年级验"夹到边界"，绩点验"不夹取 + 红 + 禁用"。
+    # R35：年级是下拉只能选合法选项（不能键入99）；选本科后上限4，选4再切到专科
+    # （上限3）时 watcher 自动把旧值夹回3。绩点仍验不夹取+红+禁用。
     c.clear_events()
-    type_into("年级", "99", blur=True)
+    set_select("学生类型", "全日制在校本科生")
+    grade_opts = c.eval(f"""(() => {{ {helper} return [...window.__f('年级').querySelector('select').options].map(o=>o.textContent.trim()); }})()""")
+    check("选本科后年级下拉只含未填写+1–4年级（不能选到不存在的第5年）",
+          grade_opts == ["未填写", "1 年级", "2 年级", "3 年级", "4 年级"], str(grade_opts))
+    set_select("年级", "4")
+    check("年级可从下拉选到4年级", c.eval(field_js("年级")) == "4")
+    set_select("学生类型", "全日制在校专科生")
     grade_value = c.eval(field_js("年级"))
-    # 未选学生类型 → GRADE_MAX_DEFAULT = 8（stores/match.ts）
-    check("年级越界被夹到边界（设计定的行为）", grade_value == "8", f"值={grade_value!r}")
+    check("本科4年级切为专科后自动夹到上限3年级", grade_value == "3", f"值={grade_value!r}")
+    set_select("学生类型", "全日制在校本科生")
 
     type_into("平均学分绩点", "99", blur=True)
     state = c.eval(f"""(() => {{
@@ -199,9 +225,9 @@ def main() -> int:
 
     # ---------- 5. 改回合法值 ----------
     c.clear_events()
-    type_into("年级", "3")
     type_into("平均学分绩点", "3.25")
     type_into("已修学分", "120")
+    set_select("年级", "3")
     time.sleep(0.3)
     ok_state = c.eval("""({
       line: !!document.querySelector('.invalid-line'),
@@ -210,10 +236,9 @@ def main() -> int:
     check("合法值后提示消失", not ok_state["line"])
     check("合法值后可以提交", ok_state["disabled"] is False, f"disabled={ok_state['disabled']}")
 
-    # ---------- 6. 失焦只统一写法 ----------
-    type_into("年级", "007", blur=True)
-    normalized = c.eval(field_js("年级"))
-    check("失焦把 007 归一成 7", normalized == "7", f"值={normalized!r}")
+    # ---------- 6. 年级受控下拉不再存在自由输入路径 ----------
+    check("年级字段唯一控件是 select（无 input / 无 datalist）",
+          c.eval(f"""(() => {{ {helper} return !!window.__f('年级').querySelector('select') && !window.__f('年级').querySelector('input,datalist'); }})()"""))
 
     # ---------- 7. 闭环：开始匹配 → 生成草稿 → 确认写入任务中心（R24 补） ----------
     #

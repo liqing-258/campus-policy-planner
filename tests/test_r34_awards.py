@@ -17,7 +17,9 @@ def test_r34_five_award_policies_fill_documents_guides_and_retrieval(app, client
     assert result == {"documents": 5, "rules": 59}
     with app.app_context():
         docs = db.session.execute(db.select(Document).order_by(Document.title)).scalars().all()
-        assert len(docs) == 5 and sum(d.chunk_count for d in docs) == 25
+        # R35 清理掉模板标题声明后，markdown 首块与第一章合并，每份4块（共20）。
+        assert len(docs) == 5 and sum(d.chunk_count for d in docs) == 20
+        assert all(d.chunk_count == 4 for d in docs)
         assert db.session.execute(db.select(db.func.count(PolicyRule.id))).scalar_one() == 59
         assert all(
             db.session.execute(

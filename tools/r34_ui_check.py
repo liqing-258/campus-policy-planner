@@ -149,9 +149,9 @@ def main() -> int:
     titles = {d["title"] for d in docs}
     new_docs = {t: next((d for d in docs if d["title"] == t), None) for _, t, _, _, _ in AWARDS}
     new_rows = [new_docs[t] for _, t, _, _, _ in AWARDS]
-    check("知识库新增五份政策文档（总25份）、均已索引且各5个片段",
+    check("知识库新增五份政策文档（总25份）、均已索引且各4个片段（R35清理后与全新解析一致）",
           st == 200 and len(docs) == 25
-          and all(d and d.get("parse_status") == "indexed" and d.get("chunk_count") == 5
+          and all(d and d.get("parse_status") == "indexed" and d.get("chunk_count") == 4
                   and d.get("effective_status") == "unknown" for d in new_rows),
           str({"docs": len(docs), "found": [t for t, d in new_docs.items() if d]}))
     st, gd = api(base, "GET", "/api/v1/guides", token=token)
@@ -202,7 +202,7 @@ def main() -> int:
               and (rr.get("summary") or {}).get("met", 0) >= 3,
               str({"summary": rr.get("summary"), "message": mb.get("message")}))
 
-    # ------------------------------------------------ 4. 匹配页申请奖项：去括号 + 多项目 optgroup + 自动切政策
+    # ------------------------------------------------ 4. 匹配页申请奖项：去括号 + 只列可匹配奖项（R35 无政策分组）+ 自动切政策
     c.goto(base + "/match")
     c.wait_for("!!document.querySelector('.field.award select')", 15)
     time.sleep(.8)
@@ -213,15 +213,17 @@ def main() -> int:
         selected:s.selectedOptions[0]?.innerText.trim()||'', policy:document.querySelector('.field.grow select')?.selectedOptions[0]?.innerText.trim()||''};
     })()""")
     new_groups = [group for _, _, _, group, _ in AWARDS]
+    old_awards = ["国家励志奖学金申请人", "校级助学金申请人", "优秀学生标兵申请人"]
+    non_awards = ["家庭经济困难的全日制本专科学生", "未办理生源地贷款的家庭经济困难学生", "申请推免的应届本科毕业生"]
     check("申请奖项首项严格为“不区分奖项”，不再带括号说明",
           opts["first"] == "不区分奖项" and "（" not in opts["first"], str(opts["first"]))
-    check("申请奖项下拉汇总多个评优项目：至少11个奖项、含5项新增、按政策optgroup分组",
-          len(opts["labels"]) >= 12 and all(g in opts["labels"] for g in new_groups)
-          and len(opts["groups"]) >= 8, str({"labels": len(opts["labels"]), "groups": len(opts["groups"])}))
-    check("optgroup含五项新增评优政策标题，便于知道奖项对应哪份政策",
-          all(any(g["label"] == t and group in g["names"] for g in opts["groups"])
-              for _, t, _, group, _ in AWARDS),
-          str([g["label"] for g in opts["groups"]]))
+    check("申请奖项下拉只列可匹配奖项：8项（含5新+3旧），顺带说明可自动切政策",
+          set(opts["labels"][1:]) == set(new_groups + old_awards)
+          and len(opts["labels"]) == 9, str(opts["labels"]))
+    check("R35：申请奖项无 optgroup 政策文件标题，也不混入非奖项适用对象",
+          len(opts["groups"]) == 0 and not any(x in opts["labels"] for x in non_awards)
+          and not any("办法" in x for x in opts["labels"]),
+          str({"optgroups": len(opts["groups"]), "labels": opts["labels"]}))
 
     chosen = c.eval("""(() => {
       const s=document.querySelector('.field.award select');
@@ -258,11 +260,11 @@ def main() -> int:
     # ------------------------------------------------ 5. 智能问答：检索+真实 LLM+UI发送
     st, health = api(base, "GET", "/api/v1/health")
     h = (health.get("data") or {}) if st == 200 else {}
-    # /health 的 chunk_count 沿用全表计法（含历史软删除文件留下的3个旧片段），
-    # 活动文档 chunk_count 合计为166；两者都是预期值。
-    check("健康检查确认文档25份、chunk计数169（含3个历史软删片段；活动=166）",
-          h.get("document_count") == 25 and h.get("chunk_count") == 169
-          and sum(d.get("chunk_count", 0) for d in docs) == 166,
+    # /health 的 chunk_count 沿用全表计法（含历史软删除文件留下的3个旧片段）。
+    # R35 合并7份markdown的孤立标题块后活动片段合计159（全表行162）。
+    check("健康检查确认文档25份、chunk计数162（含3个历史软删片段；活动=159）",
+          h.get("document_count") == 25 and h.get("chunk_count") == 162
+          and sum(d.get("chunk_count", 0) for d in docs) == 159,
           str({"document_count": h.get("document_count"), "chunk_count": h.get("chunk_count")}))
     qa_checks: list[str] = []
     for award, title, key, group, threshold in AWARDS:

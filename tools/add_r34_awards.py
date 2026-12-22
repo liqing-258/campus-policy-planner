@@ -409,7 +409,7 @@ def sync_knowledge_files() -> int:
             "> 由当前 `document_chunks` 直接导出；原始文件未改。",
             f"> 原件：`demo/{doc.file_name}` ｜ SHA-256：`{doc.file_hash}`",
             f"> 文档 ID：`{doc.id}` ｜ 效力：**未核实（unknown）** ｜ 版本标签：{doc.version_label or '原文未载明'}",
-            f"> 说明：{DEMO_POLICY_NOTE}",
+            *([f"> 说明：{DEMO_POLICY_NOTE}"] if DEMO_POLICY_NOTE else []),
             "> 本稿只清除 PDF 页脚、合并版式换行拆开的数字；可能存在的原文冲突/错误仍保留，见 `knowledge/policy_issues.json`。",
             "",
         ]
@@ -434,11 +434,7 @@ def sync_knowledge_files() -> int:
         existing_ids.add(doc.id)
         added += 1
     manifest["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    manifest["note"] = (
-        "25 份均为 AI 撰写、用于演示与满足系统功能需求的虚构示例大学语料，不是正式政策。"
-        "R29 新增两份可匹配政策后共 20 份；R34 新增校园十佳学生、优秀共青团员、优秀学生干部、"
-        "三好学生、优秀毕业生五份评优评奖政策后共 25 份。"
-    )
+    manifest["note"] = "25 份示例政策语料（R29 新增 2 份、R34 新增 5 份）的检索审计清单；不含模板免责声明。"
     manifest["totals"] = {
         "documents": len(manifest["documents"]),
         "chunks": sum(int(d.get("chunks", 0)) for d in manifest["documents"]),

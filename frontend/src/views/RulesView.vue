@@ -71,12 +71,6 @@ const RULE_OPERATOR_OPTIONS = [
 ] as const
 const RULE_OPERATOR_LABEL: Record<string, string> = Object.fromEntries(RULE_OPERATOR_OPTIONS)
 const RULE_TYPE_OPTIONS = Object.entries(RULE_TYPE_LABEL)
-const EXPECTED_SUGGESTIONS: Record<string, string[]> = {
-  student_type: ['全日制在校本科生', '全日制在校专科生', '全日制在校硕士研究生', '全日制在校博士研究生', '非全日制研究生', '交换生', '旁听生'],
-  disciplinary_record: ['none', 'any'],
-  poverty_certified: ['yes', 'no'],
-  enrollment_status: ['enrolled', 'suspended', 'graduated'],
-}
 type RuleEditForm = {
   rule_type: RuleRow['rule_type']
   description: string
@@ -92,10 +86,6 @@ const editForm = ref<RuleEditForm | null>(null)
 const editInitial = ref('')
 const editError = ref('')
 const savingRule = ref(false)
-const editExpectedOptions = computed(() =>
-  editForm.value ? EXPECTED_SUGGESTIONS[editForm.value.field_key] ?? [] : [],
-)
-
 function beginEdit(rule: RuleRow) {
   editingRuleId.value = rule.id
   editError.value = ''
@@ -576,10 +566,7 @@ onMounted(loadDocuments)
               <label>
                 <span>预期值（阈值 / 比较值 / 枚举）</span>
                 <input v-model="editForm.expected_value" class="text-field" maxlength="200"
-                       list="rule-expected-options" placeholder="如：3.0、30、yes、none" />
-                <datalist id="rule-expected-options">
-                  <option v-for="item in editExpectedOptions" :key="item" :value="item" />
-                </datalist>
+                       placeholder="如：3.0、30、yes、none" />
               </label>
               <label>
                 <span>需要补充的信息 / 说明</span>
