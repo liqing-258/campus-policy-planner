@@ -38,6 +38,10 @@ const titleInput = ref<HTMLInputElement | null>(null)
 const extendTask = ref<TaskRow | null>(null)
 const extendValue = ref('')
 const extendError = ref('')
+const timeTask = ref<TaskRow | null>(null)
+const timeStart = ref('')
+const timeDue = ref('')
+const timeError = ref('')
 const deleting = ref<{ kind: 'task' | 'event'; id: string; title: string } | null>(null)
 const deleteError = ref('')
 
@@ -146,7 +150,7 @@ async function loadAll(showSpinner = true) {
 
 function openCreate() {
   form.value = {
-    title: '', start_local: toBeijingInput(new Date()), due_local: '',
+    title: '', start_local: '', due_local: '',
     priority: 'P2', description: '',
   }
   formError.value = ''
@@ -163,12 +167,12 @@ async function submitCreate() {
   formError.value = ''
   const title = form.value.title.trim()
   if (!title) { formError.value = '请填写项目名称'; return }
-  if (!form.value.start_local) { formError.value = '请选择项目起始时间'; return }
-  const startIso = parseBeijingInput(form.value.start_local)
-  if (!startIso) { formError.value = '项目起始时间格式不正确'; return }
+  // R38：起始与截止均可留空；两字段都有值时才比较先后。空时间的新任务落待办。
+  const startIso = form.value.start_local ? parseBeijingInput(form.value.start_local) : null
+  if (form.value.start_local && !startIso) { formError.value = '项目起始时间格式不正确'; return }
   const dueIso = form.value.due_local ? parseBeijingInput(form.value.due_local) : null
   if (form.value.due_local && !dueIso) { formError.value = '截止时间格式不正确'; return }
-  if (dueIso && Date.parse(dueIso) <= Date.parse(startIso)) {
+  if (startIso && dueIso && Date.parse(dueIso) <= Date.parse(startIso)) {
     formError.value = '截止时间必须晚于项目起始时间'; return
   }
   creating.value = true
@@ -260,6 +264,43 @@ async function submitExtend() {
   } finally { acting.value = '' }
 }
 
+/** R38：起止都为空的待办/进行中任务 → 设置时间（起始必填、截止可选）。 */
+function openSetTime(task: TaskRow) {
+  timeTask.value = task
+  timeStart.value = ''
+  timeDue.value = ''
+  timeError.value = ''
+}
+
+function closeSetTime() {
+  if (acting.value) return
+  timeTask.value = null
+  timeError.value = ''
+}
+
+async function submitSetTime() {
+  const task = timeTask.value
+  if (!task) return
+  timeError.value = ''
+  if (!timeStart.value) { timeError.value = '请选择项目起始时间'; return }
+  const startIso = parseBeijingInput(timeStart.value)
+  if (!startIso) { timeError.value = '项目起始时间格式不正确'; return }
+  const dueIso = timeDue.value ? parseBeijingInput(timeDue.value) : null
+  if (timeDue.value && !dueIso) { timeError.value = '截止时间格式不正确'; return }
+  if (dueIso && Date.parse(dueIso) <= Date.parse(startIso)) {
+    timeError.value = '截止时间必须晚于项目起始时间'; return
+  }
+  acting.value = task.id
+  try {
+    await api.patch<TaskRow>(`/tasks/${task.id}`, { start_at: startIso, due_at: dueIso })
+    timeTask.value = null
+    await loadAll(false)
+    showNotice('时间已设置')
+  } catch (err) {
+    timeError.value = toMessage(err, '设置时间失败')
+  } finally { acting.value = '' }
+}
+
 function askDelete(kind: 'task' | 'event', item: { id: string; title: string }) {
   deleteError.value = ''
   deleting.value = { kind, id: item.id, title: item.title }
@@ -340,10 +381,12 @@ onBeforeUnmount(() => {
               </div>
               <div class="task-actions">
                 <template v-if="group.key === 'todo'">
+                  <button v-if="t.can_set_time" class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="openSetTime(t)">设置时间</button>
                   <button class="btn btn-sm" :disabled="acting === t.id" @click="startTask(t)">开始</button>
                   <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="completeTask(t)">完成</button>
                 </template>
                 <template v-else-if="group.key === 'doing'">
+                  <button v-if="t.can_set_time" class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="openSetTime(t)">设置时间</button>
                   <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="completeTask(t)">完成</button>
                   <button v-if="t.can_extend" class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="openExtend(t)">延期</button>
                 </template>
@@ -388,7 +431,7 @@ onBeforeUnmount(() => {
           </label>
           <div class="field-grid">
             <label class="form-field">
-              <span>项目起始时间 <em>*</em></span>
+              <span>项目起始时间（可不填）</span>
               <input v-model="form.start_local" class="input" type="datetime-local" />
             </label>
             <label class="form-field">
@@ -428,10 +471,35 @@ onBeforeUnmount(() => {
             <span>新的截止时间</span>
             <input v-model="extendValue" class="input" type="datetime-local" />
           </label>
-          <p class="muted small">新的截止时间晚于当前北京时间后，任务会回到「进行中」；仍早于当前时间则保持「已逾期」。</p>
           <p v-if="extendError" class="form-error" role="alert">{{ extendError }}</p>
           <div class="modal-actions">
             <button class="btn btn-ghost" type="button" :disabled="!!acting" @click="closeExtend">取消</button>
+            <button class="btn" type="submit" :disabled="!!acting">{{ acting ? '保存中…' : '保存' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- R38：给起止时间都未填写的任务补时间 -->
+    <div v-if="timeTask" class="modal-mask" @click.self="closeSetTime">
+      <section class="modal-card small-modal" role="dialog" aria-modal="true" aria-labelledby="set-time-title" @keydown.esc="closeSetTime">
+        <header class="modal-head">
+          <h3 id="set-time-title">设置时间</h3>
+          <button class="modal-x" type="button" aria-label="关闭" :disabled="!!acting" @click="closeSetTime">×</button>
+        </header>
+        <form class="modal-form" @submit.prevent="submitSetTime">
+          <p class="modal-item-title">{{ timeTask.title }}</p>
+          <label class="form-field">
+            <span>项目起始时间 <em>*</em></span>
+            <input v-model="timeStart" class="input" type="datetime-local" />
+          </label>
+          <label class="form-field">
+            <span>截止时间（可不填）</span>
+            <input v-model="timeDue" class="input" type="datetime-local" />
+          </label>
+          <p v-if="timeError" class="form-error" role="alert">{{ timeError }}</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" :disabled="!!acting" @click="closeSetTime">取消</button>
             <button class="btn" type="submit" :disabled="!!acting">{{ acting ? '保存中…' : '保存' }}</button>
           </div>
         </form>
@@ -466,7 +534,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 .page-head h2 { margin: 0; }
-.new-schedule-btn { min-width: 112px; min-height: 40px; }
+.new-schedule-btn { min-width: 132px; min-height: 46px; padding: 0 22px; font-size: 15.5px; }
 .small { font-size: 12px; }
 
 .task-board { min-width: 0; }
@@ -512,7 +580,9 @@ onBeforeUnmount(() => {
 .time-label { color: var(--c-dim); }
 .due-soon { color: var(--c-unknown); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .overdue-tag { color: var(--c-not-met); font-size: 12px; font-weight: 600; }
-.task-actions { flex: none; display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; max-width: 230px; }
+.task-actions { flex: none; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+/* R38：计划与任务页的右侧操作按钮整体放大；其他页面全局 .btn/.btn-sm 不变。 */
+.task-actions .btn, .event-row > .btn { min-width: 86px; min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .danger-btn { color: var(--c-not-met); }
 .btn:disabled { opacity: .5; }
 
@@ -556,8 +626,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 760px) {
   .task-row { flex-direction: column; }
-  .task-actions { max-width: none; justify-content: flex-start; }
+  .task-actions { justify-content: flex-start; flex-wrap: wrap; }
   .field-grid { grid-template-columns: 1fr; }
-  .new-schedule-btn { min-height: 40px; }
+  .new-schedule-btn { min-height: 46px; }
 }
 </style>

@@ -140,6 +140,13 @@ def main() -> int:
     check("智能问答正文及页面也不显示旧标签『效力未核实』", bool(answered) and "效力未核实" not in answer_body, "answered=" + str(bool(answered)))
 
     # ⑤ 日历：点击一个“年份待确认”的可编辑任务，日期补填区只保留上方说明，不再重复红框文字。
+    # R38 已把全部既有任务补齐起止时间，不再有可点的无日期旧任务；本回归自行创建一条两端留空的
+    # 任务（R38 新建允许），验证原“待确认日期→补完整年月日”编辑器仍工作，结束按 id 清理。
+    st_tmp, tmp_task = api(base, "POST", "/api/v1/tasks",
+                           payload={"title": "R28临时无日期任务",
+                                    "description": "用于回归日期补填编辑器；上方保留未给出年份的一次性说明"}, token=token)
+    tmp_task_id = (tmp_task.get("data") or {}).get("id") if st_tmp == 201 else ""
+    check("R38后仍能创建两端留空的待办供日历待确认日期使用", bool(tmp_task_id), str(tmp_task)[:160])
     c.goto(base + "/calendar"); c.wait_for("!!document.querySelector('.ugroup')", 15); time.sleep(1.0)
     # R29 新增两份政策的截止时间也会进入“年份待确认”，第一项可能是只读的「政策节点」
     # （kind=policy，不渲染日期编辑器）。找一条真正可补年份的任务/个人日程。
@@ -163,6 +170,8 @@ def main() -> int:
     check("上方的一次性说明仍保留，未误删必要上下文", cal["noteStill"] and cal["editor"].count("未给出年份") == 0, "noteStill=" + str(cal["noteStill"]))
     check("日期输入仍是原生 date 字段，可从空白填完整年月日", cal["inputType"] == "date" and cal["dateValue"] == "", str({k: cal[k] for k in ("inputType", "dateValue")}))
     c.shot(str(OUT / "04-calendar-hint-deduplicated.png"), full=False)
+    if tmp_task_id:
+        api(base, "DELETE", f"/api/v1/tasks/{tmp_task_id}", token=token)
 
     # ⑥ 管理员页面也做一次全站文案扫描（含政策内容核对页签）。
     check("管理员 UI 登录", ui_login(c, base, "admin", "admin123")); time.sleep(.4)

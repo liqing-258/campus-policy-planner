@@ -108,9 +108,6 @@ def create_task():
             raise StateTransitionInvalid(
                 f"计划当前状态为 {plan.status}，请先确认计划再添加任务"
             )
-    elif not data.start_at:
-        raise InvalidParam("个人任务必须填写项目起始时间")
-
     start_at = _parse_iso(data.start_at) if data.start_at else None
     due_at = _parse_iso(data.due_at) if data.due_at else None
     if start_at is not None and due_at is not None and due_at <= start_at:
@@ -149,18 +146,26 @@ def patch_task(task_id: str):
     data = validate(TaskPatchRequest, body_json())
     changes = data.model_dump(exclude_unset=True)
 
+    new_start = task.start_at
+    new_due = task.due_at
+    if "start_at" in changes:
+        new_start = _parse_iso(changes["start_at"]) if changes["start_at"] else None
+    if "due_at" in changes:
+        new_due = _parse_iso(changes["due_at"]) if changes["due_at"] else None
+    if new_start is not None and new_due is not None and new_due <= new_start:
+        raise InvalidParam("截止时间必须晚于项目起始时间")
+    was_overdue = task_view_status(task) == "overdue"
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     for key, value in changes.items():
         if key == "due_at":
-            new_due = _parse_iso(value) if value else None
-            if new_due is not None and task.start_at is not None and new_due <= task.start_at:
-                raise InvalidParam("截止时间必须晚于项目起始时间")
-            was_overdue = task_view_status(task) == "overdue"
             task.due_at = new_due
             task.due_source = "manual" if value else None
             # R37：逾期任务延期到未来后立即回到进行中（旧无 start_at 的待办也适用）。
-            if was_overdue and new_due is not None and new_due > datetime.now(timezone.utc).replace(tzinfo=None):
+            if was_overdue and new_due is not None and new_due > now:
                 task.status = TASK_DOING
                 task.completed_at = None
+        elif key == "start_at":
+            task.start_at = new_start
         else:
             setattr(task, key, value)
     db.session.commit()

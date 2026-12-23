@@ -770,6 +770,8 @@ export interface TaskRow {
   due_soon?: boolean
   can_start?: boolean
   can_extend?: boolean
+  /** R38：起止时间都为空、且处于待办/进行中 → 显示“设置时间”按钮 */
+  can_set_time?: boolean
   needs_human_confirmation: boolean
   dependency_ids: string[]
   /** 为什么缺日期、需要人工确认什么（来自规则，确认时一并落库） */

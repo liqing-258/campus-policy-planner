@@ -60,8 +60,12 @@ def test_r37_create_standalone_task_time_based_initial_state(client, student_hea
 
 
 def test_r37_create_validation(client, student_headers):
-    assert _create(client, student_headers, start_at=None).status_code == 400
-    assert _create(client, student_headers, start_at=None).get_json()["code"] == 1001
+    # R38：独立任务起始/截止均可空；空时间先进入待办，并标记 can_set_time。
+    untimed = _create(client, student_headers, title="暂未定时间", start_at=None, due_at=None)
+    assert untimed.status_code == 201, untimed.get_data(as_text=True)
+    u = untimed.get_json()["data"]
+    assert u["status"] == "todo" and u["view_status"] == "todo"
+    assert u["start_at"] is None and u["due_at"] is None and u["can_set_time"] is True
     # 有 plan_id 的旧路径仍先报计划不存在（兼容）
     old = client.post("/api/v1/tasks", headers=student_headers,
                       json={"plan_id": "01R37NOPLAN000000000000000", "title": "兼容路径"})
@@ -71,6 +75,45 @@ def test_r37_create_validation(client, student_headers):
     assert bad.status_code == 400 and "截止时间必须晚于" in bad.get_json()["message"]
     bad_prio = _create(client, student_headers, priority="P9")
     assert bad_prio.status_code == 400
+
+
+def test_r38_set_time_for_untimed_todo_and_doing(client, student_headers):
+    """R38：空时间任务在待办/进行中可“设置时间”，PATCH 同时写起止并按新时间自动分区。"""
+    blank = _create(client, student_headers, title="补时间-待办", start_at=None, due_at=None).get_json()["data"]
+    assert blank["can_set_time"] is True
+    # 空名之外：设置时间弹窗起始必填由前端保证；接口允许只设置 start_at。
+    start_future = _iso(_now() + timedelta(days=1))
+    due_future = _iso(_now() + timedelta(days=3))
+    r = client.patch(f"/api/v1/tasks/{blank['id']}", headers=student_headers,
+                     json={"start_at": start_future, "due_at": due_future})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    d = r.get_json()["data"]
+    assert d["view_status"] == "todo" and d["start_at"] == start_future and d["due_at"] == due_future
+    assert d["can_set_time"] is False
+    # 设置时间后起止仍须先后有序，即便同请求下发也按1001拒绝
+    bad = client.patch(f"/api/v1/tasks/{blank['id']}", headers=student_headers,
+                       json={"start_at": due_future, "due_at": start_future})
+    assert bad.status_code == 400 and bad.get_json()["code"] == 1001
+
+    blank2 = _create(client, student_headers, title="补时间-进行中", start_at=None, due_at=None).get_json()["data"]
+    assert client.post(f"/api/v1/tasks/{blank2['id']}/start", headers=student_headers).status_code == 200
+    started = client.get("/api/v1/tasks?page_size=100", headers=student_headers).get_json()["data"]
+    s = next(x for x in started["items"] if x["id"] == blank2["id"])
+    assert s["view_status"] == "doing" and s["can_set_time"] is True
+    # 仍在进行中手动开始语义保留；设置过去开始+未来截止后进入doing与24h提示，按钮消失。
+    st = _iso(_now() - timedelta(hours=1)); du = _iso(_now() + timedelta(hours=3))
+    r2 = client.patch(f"/api/v1/tasks/{blank2['id']}", headers=student_headers,
+                      json={"start_at": st, "due_at": du})
+    d2 = r2.get_json()["data"]
+    assert r2.status_code == 200 and d2["view_status"] == "doing" and d2["due_soon"] is True
+    assert d2["can_set_time"] is False and 1 <= d2["hours_to_due"] <= 3
+
+
+def test_r38_calendar_notice_removed(client, student_headers):
+    res = client.get("/api/v1/calendar?from=2026-12-01&to=2026-12-31", headers=student_headers)
+    assert res.status_code == 200 and res.get_json()["data"]["notice"] == ""
+    # 待确认日期本身仍保留
+    assert isinstance(res.get_json()["data"]["undated"], list)
 
 
 def test_r37_view_state_boundaries_and_24h_warning(app):

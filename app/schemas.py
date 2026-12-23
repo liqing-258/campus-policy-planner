@@ -537,6 +537,8 @@ class TaskPatchRequest(StrictModel):
     title: str | None = Field(default=None, min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
     priority: str | None = None
+    # R38：缺失起止时间的任务可在“设置时间”弹窗中补 start_at（与 due_at 同规则）。
+    start_at: str | None = Field(default=None, max_length=64)
     due_at: str | None = None
     required_materials: str | None = Field(default=None, max_length=1000)
 

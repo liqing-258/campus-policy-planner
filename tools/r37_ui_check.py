@@ -110,9 +110,9 @@ def main() -> int:
           and any("项目名称" in x for x in flabels) and any("项目起始时间" in x for x in flabels)
           and any(x.startswith("截止时间") for x in flabels) and any("重要级" in x for x in flabels)
           and any("项目描述" in x for x in flabels), str(modal))
-    check("起始时间是必填 datetime-local 且默认预填北京时间；截止时间可选且默认空；重要级P0-P3",
+    check("R38后起始/截止均可在新建时留空：两个datetime-local默认空，重要级P0-P3",
           sum(1 for f in modal["fields"] if f["type"] == "datetime-local") == 2
-          and modal["startDefault"] != "" and modal["fields"][2]["tag"] == "INPUT"
+          and modal["startDefault"] == "" and modal["fields"][2]["tag"] == "INPUT"
           and modal["prio"] == ["P0", "P1", "P2", "P3"], str(modal))
     c.shot(str(OUT / "02-new-schedule-modal.png"), full=False)
 

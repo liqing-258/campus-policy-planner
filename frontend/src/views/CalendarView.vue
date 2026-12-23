@@ -262,15 +262,6 @@ const undatedShown = computed(() => {
   return undatedByReason.value.filter((group) => group.key !== 'not_set')
 })
 
-const noticeLine = computed(() => {
-  if (!data.value) return ''
-  const { total, undated } = data.value.counts
-  if (total === 0 && undated > 0) {
-    return `本月还没有落到具体日期的日程；另有 ${undated} 条政策节点缺日期，确认后才会出现在日历上。`
-  }
-  return data.value.notice
-})
-
 const monthLabel = computed(() => {
   const date = parseKey(cursor.value)
   return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月`
@@ -557,8 +548,6 @@ function kindLabel(item: CalendarItem): string {
         >+{{ data.counts.undated_by_category[row.key] }}</span>
       </button>
     </div>
-
-    <p v-if="noticeLine" class="notice">{{ noticeLine }}</p>
 
     <div class="layout">
       <!-- ============ 左：日历主体 ============ -->

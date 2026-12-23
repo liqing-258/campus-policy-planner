@@ -652,10 +652,8 @@ def build_calendar(user, start: date, end: date) -> dict:
             }
             for key in CALENDAR_CATEGORIES
         ],
-        "notice": (
-            "政策原文只给出月日、没有年份的，不会自动补年份，统一列在「待确认日期」里；"
-            "确认年份后才会出现在日历上。"
-        ),
+        # R38：用户要求删除日历顶部该提示；字段保留为空串兼容旧客户端。
+        "notice": "",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 

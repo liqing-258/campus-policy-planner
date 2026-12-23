@@ -435,6 +435,9 @@ def serialize_task(task: Task, now: datetime | None = None) -> dict:
         "due_soon": due_soon,
         "can_start": view_status == "todo",
         "can_extend": view_status == "overdue" or due_soon,
+        # R38：起止都未填过、且在待办/进行中的任务，页面额外给“设置时间”。
+        "can_set_time": (view_status in ("todo", "doing")
+                         and task.start_at is None and task.due_at is None),
         "needs_human_confirmation": bool(task.needs_human_confirmation),
         "note": task.note,
         "source_rule_id": task.source_rule_id,
