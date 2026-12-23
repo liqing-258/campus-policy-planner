@@ -114,19 +114,18 @@ def main() -> int:
     check("开始匹配按钮仍可用（文件已选、无非法输入）", m["buttonDisabled"] is False)
     c.shot(str(OUT / "03-match-shortened-clean.png"), full=False)
 
-    # ---------- 计划：筛选器移到“计划（N）”之后 ----------
-    c.goto(base + "/plans"); c.wait_for("!!document.querySelector('.plan-list-head')", 15); time.sleep(.5)
-    p = c.eval("""(() => {
-      const head = document.querySelector('.plan-list-head'); const h = head?.querySelector('h3'), s = head?.querySelector('select');
-      if (!h || !s) return null;
-      const hr=h.getBoundingClientRect(), sr=s.getBoundingClientRect();
-      return { title:h.innerText.trim(), options:[...s.options].map(o=>o.textContent), before: s.getBoundingClientRect().left - hr.right,
-        topDelta: Math.round(((sr.top+sr.bottom)/2) - ((hr.top+hr.bottom)/2)), pageSelect: !!document.querySelector('.page-head select'),
-        value: s.value };
-    })()""")
-    check("计划筛选下拉已移到“计划（N）”标题之后", bool(p) and p["title"].startswith("计划（") and p["before"] >= 0 and p["before"] <= 80 and abs(p["topDelta"]) <= 14, str(p))
-    check("页面右上已无筛选，筛选选项与值保留", bool(p) and not p["pageSelect"] and p["options"] == ["全部计划", "草稿", "已确认", "已归档"] and p["value"] == "")
-    c.shot(str(OUT / "04-plans-filter-moved.png"), full=False)
+    # ---------- 计划：R37 已按用户要求删除旧“计划（N）”筛选与左侧列表 ----------
+    c.goto(base + "/plans"); c.wait_for("!!document.querySelector('.task-board')", 15); time.sleep(.5)
+    p = c.eval("""(() => ({
+      old:document.querySelectorAll('.plan-list,.plan-list-head,.plan-filter').length,
+      board:document.querySelector('.board-head h3')?.innerText.trim()||'',
+      btn:document.querySelector('.new-schedule-btn')?.innerText.trim()||'',
+      groups:[...document.querySelectorAll('.group-head')].map(x=>x.innerText.trim()),
+    }))()""")
+    check("R37计划页：旧计划筛选已删除，右侧新建日程与四态任务工作区显示正常",
+          p["old"] == 0 and p["board"] == "我的任务" and p["btn"] == "新建日程"
+          and any(x.startswith("待办") for x in p["groups"]), str(p))
+    c.shot(str(OUT / "04-plans-r37-task-board.png"), full=False)
 
     # ---------- 智能问答：无详情/版本块；回答出现后滚到本轮开头 ----------
     c.goto(base + "/ask"); c.wait_for("!!document.querySelector('.composer-box textarea')", 15); time.sleep(.5)

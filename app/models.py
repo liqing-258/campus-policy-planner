@@ -283,11 +283,14 @@ class Task(db.Model):
     )
 
     id = db.Column(db.String(26), primary_key=True)
-    plan_id = db.Column(db.String(26), db.ForeignKey("action_plans.id"), nullable=False)
+    # R37：个人任务/日程不再绑定政策计划（plan_id=NULL）；匹配生成的政策任务仍带 plan_id。
+    plan_id = db.Column(db.String(26), db.ForeignKey("action_plans.id"), nullable=True)
     user_id = db.Column(db.String(26), db.ForeignKey("users.id"), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text)
     required_materials = db.Column(db.Text)
+    # R37：个人任务计划开始时刻（UTC naive）。NULL = 旧政策任务，保留原手动开始语义。
+    start_at = db.Column(db.DateTime)
     due_at = db.Column(db.DateTime)
     due_source = db.Column(db.String(12))
     priority = db.Column(db.String(4), nullable=False, default="P2")
@@ -619,6 +622,9 @@ def ensure_columns() -> list[str]:
             ("content_reviewed_at", "DATETIME"),
             ("is_final_version", "BOOLEAN NOT NULL DEFAULT 0"),
         ),
+        "tasks": (
+            ("start_at", "DATETIME"),
+        ),
     }
     if not tables:
         return added
@@ -632,4 +638,37 @@ def ensure_columns() -> list[str]:
                 added.append(name)
     if added:
         db.session.commit()
+    _ensure_tasks_plan_nullable()
     return added
+
+
+def _ensure_tasks_plan_nullable() -> bool:
+    """R37 老库迁移：tasks.plan_id 从 NOT NULL 放开为 NULL（SQLite 需重建表，保留全部行）。
+
+    `create_all()` 不会改已存在的表；SQLite 也不能 ALTER 约束。只改列属性必须通过
+    事务内 rename→建新表→按原列复制→重建索引→删旧表。无其他表外键指向 tasks，
+    新表由 ORM 元数据生成，旧 id/所有值/索引定义全部保留；新列 start_at 已在前面补 NULL。
+    新库（create_all 已得到 nullable=True）直接返回 False，此步骤幂等。
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    if "tasks" not in inspector.get_table_names():
+        return False
+    plan_col = next((c for c in inspector.get_columns("tasks") if c["name"] == "plan_id"), None)
+    if plan_col is None or plan_col.get("nullable", False):
+        return False
+    with db.engine.begin() as conn:
+        old_cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tasks)")]
+        conn.exec_driver_sql("ALTER TABLE tasks RENAME TO tasks_r36_legacy")
+        for index_name in ("idx_task_user_status", "idx_task_due", "idx_task_plan"):
+            conn.exec_driver_sql(f"DROP INDEX IF EXISTS {index_name}")
+        Task.__table__.create(bind=conn)
+        new_cols = [c.name for c in Task.__table__.columns]
+        shared = [c for c in new_cols if c in old_cols]
+        cols_sql = ", ".join(f'"{c}"' for c in shared)
+        conn.exec_driver_sql(
+            f"INSERT INTO tasks ({cols_sql}) SELECT {cols_sql} FROM tasks_r36_legacy"
+        )
+        conn.exec_driver_sql("DROP TABLE tasks_r36_legacy")
+    return True

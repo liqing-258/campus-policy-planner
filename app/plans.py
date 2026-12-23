@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import datetime, timezone
 
@@ -383,11 +384,40 @@ def confirm_plan(plan_id: str, payload: dict, user) -> dict:
     }
 
 
-def serialize_task(task: Task) -> dict:
+def task_view_status(task: Task, now: datetime | None = None) -> str:
+    """R37：按北京时间（等价 UTC 时刻比较）得到任务当前应处的分区。
+
+    只读推导、不改库：到期未完成优先于 doing；done 永远优先；新任务到 start_at
+    自动进入进行中；旧任务 start_at 为空时保持其 stored status（todo/deferred
+    都显示为待办，cancelled 不进新页面）。旧 doing 视为用户已手动开始。
+    """
+    if task.status == "done":
+        return "done"
+    if task.status == "cancelled":
+        return "cancelled"
+    moment = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    if task.due_at is not None and task.due_at <= moment:
+        return "overdue"
+    if task.status == "doing":
+        return "doing"
+    if task.start_at is not None and task.start_at <= moment:
+        return "doing"
+    return "todo"
+
+
+def serialize_task(task: Task, now: datetime | None = None) -> dict:
     try:
         deps = json.loads(task.dependency_ids) if task.dependency_ids else []
     except ValueError:
         deps = []
+    moment = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    view_status = task_view_status(task, moment)
+    remaining = None
+    due_soon = False
+    if task.due_at is not None and view_status not in ("done", "cancelled"):
+        seconds = (task.due_at - moment).total_seconds()
+        remaining = max(1, math.ceil(seconds / 3600)) if seconds > 0 else 0
+        due_soon = view_status == "doing" and 0 < seconds <= 24 * 3600
     return {
         "id": task.id,
         "plan_id": task.plan_id,
@@ -396,8 +426,15 @@ def serialize_task(task: Task) -> dict:
         "required_materials": task.required_materials,
         "priority": task.priority,
         "status": task.status,
+        "start_at": _iso(task.start_at),
         "due_at": _iso(task.due_at),
         "due_source": task.due_source,
+        # R37 派生展示态/倒计时：不落库，GET 即按当前北京时间计算，到点自动换区。
+        "view_status": view_status,
+        "hours_to_due": remaining,
+        "due_soon": due_soon,
+        "can_start": view_status == "todo",
+        "can_extend": view_status == "overdue" or due_soon,
         "needs_human_confirmation": bool(task.needs_human_confirmation),
         "note": task.note,
         "source_rule_id": task.source_rule_id,

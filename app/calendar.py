@@ -41,6 +41,7 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta, timezone
 
 from flask import Blueprint, request
+from sqlalchemy import and_, or_
 
 from app.auth import current_user, login_required
 from app.contract import body_json, new_ulid, ok
@@ -53,7 +54,7 @@ from app.models import (
     Task,
     db,
 )
-from app.plans import _date_from_text, _iso, _month_day_from_text
+from app.plans import _date_from_text, _iso, _month_day_from_text, task_view_status
 from app.schemas import (
     CalendarEventCreateRequest,
     CalendarEventPatchRequest,
@@ -191,7 +192,8 @@ def _category_of(rule_type: str | None, doc_title: str | None,
 def _date_source_of(task: Task) -> str | None:
     """这个日期从哪来。没有日期就没有来源。"""
     if task.due_at is None:
-        return None
+        # R37：只有 start_at 的新个人任务，其日期就是用户手动填写的开始日期。
+        return DATE_SOURCE_MANUAL if task.start_at is not None else None
     if task.due_source == "rule":
         return DATE_SOURCE_POLICY
     # 日期被改过（PATCH 一律置 manual），但来源规则还在：
@@ -244,11 +246,23 @@ def _category_payload(category: str) -> dict:
 # ---------------------------------------------------------------- 条目构造
 def _task_item(task: Task, *, doc_titles: dict[str, str],
                rule_types: dict[str, str], plan_titles: dict[str, str],
-               now: datetime, today: date) -> dict:
+               now: datetime, today: date, occurrence: str | None = None) -> dict:
     source = _date_source_of(task)
     finished = task.status == TASK_DONE
     cancelled = task.status == TASK_CANCELLED
-    day = task.due_at.date() if task.due_at else None
+    # R37：新个人任务 start_at 非空时可能在“开始日”和“截止日”各出现一次；
+    # 旧任务的 occurrence=None、仅按 due_at 出现，id/行为完全保持既有契约。
+    if occurrence == "start":
+        moment = task.start_at
+    elif occurrence == "due":
+        moment = task.due_at
+    else:
+        moment = task.due_at or task.start_at
+    # 新个人任务的时间按北京时间展示/落格（UTC+8）；旧任务保持原有 UTC date 语义，
+    # 否则 07:00 北京时间（前一日23:00 UTC）会被画到前一天。
+    if moment is not None and task.start_at is not None:
+        moment = moment + timedelta(hours=8)
+    day = moment.date() if moment else None
     overdue = bool(
         task.due_at is not None and not finished and not cancelled and task.due_at < now
     )
@@ -259,15 +273,22 @@ def _task_item(task: Task, *, doc_titles: dict[str, str],
         task.source_rule_id is not None,
     )
 
+    item_id = (f"task:{task.id}" if task.start_at is None
+               else f"task:{task.id}:{occurrence or ('due' if task.due_at else 'start')}")
     return {
-        "id": f"task:{task.id}",
+        "id": item_id,
         "kind": "task",
         "ref_id": task.id,
         "title": task.title,
         "date": day.isoformat() if day else None,
-        "time": _time_of(task.due_at),
+        "time": _time_of(moment),
+        "start_at": _iso(task.start_at),
         "due_at": _iso(task.due_at),
         "status": task.status,
+        "view_status": task_view_status(task, now),
+        "occurrence": occurrence,
+        "phase_label": ({"start": "开始", "due": "截止"}.get(occurrence)
+                        if task.start_at is not None else None),
         "done": finished,
         "cancelled": cancelled,
         "overdue": overdue,
@@ -275,7 +296,7 @@ def _task_item(task: Task, *, doc_titles: dict[str, str],
         "date_source": source,
         "date_source_label": DATE_SOURCE_LABELS.get(source or "", "无日期"),
         "date_confirmed_by_user": bool(
-            day is not None and not finished and not cancelled and day < today
+            occurrence != "start" and day is not None and not finished and not cancelled and day < today
             and source != DATE_SOURCE_POLICY
         ),
         **_category_payload(category),
@@ -522,17 +543,23 @@ def build_calendar(user, start: date, end: date) -> dict:
     now = _now()
     today = _today()
     start_dt, end_dt = _day_bounds(start, end)
+    # 新个人任务的 start_at/due_at 是 UTC 时刻；北京日期 D 的边界 = UTC D-1 16:00。
+    bj_start_dt, bj_end_dt = start_dt - timedelta(hours=8), end_dt - timedelta(hours=8)
 
     tasks = db.session.execute(
         db.select(Task)
         .where(
             Task.user_id == user.id,
-            Task.due_at.is_not(None),
-            Task.due_at >= start_dt,
-            Task.due_at < end_dt,
             Task.status != TASK_CANCELLED,
+            or_(
+                and_(Task.start_at.is_(None), Task.due_at.is_not(None),
+                     Task.due_at >= start_dt, Task.due_at < end_dt),
+                and_(Task.start_at.is_not(None),
+                     or_(and_(Task.start_at >= bj_start_dt, Task.start_at < bj_end_dt),
+                         and_(Task.due_at >= bj_start_dt, Task.due_at < bj_end_dt))),
+            ),
         )
-        .order_by(Task.due_at, Task.sort_order)
+        .order_by(db.func.coalesce(Task.start_at, Task.due_at), Task.sort_order)
     ).scalars().all()
 
     events = db.session.execute(
@@ -547,11 +574,23 @@ def build_calendar(user, start: date, end: date) -> dict:
 
     doc_titles, rule_types, plan_titles = _load_maps(user, list(tasks))
 
-    items = [
-        _task_item(t, doc_titles=doc_titles, rule_types=rule_types,
-                   plan_titles=plan_titles, now=now, today=today)
-        for t in tasks
-    ]
+    items = []
+    for t in tasks:
+        if t.start_at is None:
+            # 旧任务的 id、date_source、date_confirmed_by_user 等全部沿用原行为。
+            items.append(_task_item(t, doc_titles=doc_titles, rule_types=rule_types,
+                                    plan_titles=plan_titles, now=now, today=today))
+            continue
+        start_day = (t.start_at + timedelta(hours=8)).date()
+        due_day = (t.due_at + timedelta(hours=8)).date() if t.due_at is not None else None
+        start_in = start <= start_day <= end
+        due_in = due_day is not None and start <= due_day <= end
+        if start_in:
+            items.append(_task_item(t, doc_titles=doc_titles, rule_types=rule_types,
+                                    plan_titles=plan_titles, now=now, today=today, occurrence="start"))
+        if due_in and (due_day != start_day or not start_in):
+            items.append(_task_item(t, doc_titles=doc_titles, rule_types=rule_types,
+                                    plan_titles=plan_titles, now=now, today=today, occurrence="due"))
     items += [_event_item(e, today) for e in events]
 
     # 政策里写明的截止节点：只要还没生成任务，就作为"参考日程"放进同一天，
@@ -631,6 +670,7 @@ def _build_undated(user, doc_titles, rule_types, plan_titles) -> list[dict]:
         .where(
             Task.user_id == user.id,
             Task.due_at.is_(None),
+            Task.start_at.is_(None),
             Task.status.notin_((TASK_DONE, TASK_CANCELLED)),
         )
         .order_by(Task.priority, Task.sort_order)
@@ -673,8 +713,8 @@ def build_agenda(user, days: int) -> dict:
 
     tasks = db.session.execute(
         db.select(Task)
-        .where(Task.user_id == user.id, Task.due_at.is_not(None))
-        .order_by(Task.due_at)
+        .where(Task.user_id == user.id, or_(Task.due_at.is_not(None), Task.start_at.is_not(None)))
+        .order_by(db.func.coalesce(Task.due_at, Task.start_at))
     ).scalars().all()
     events = db.session.execute(
         db.select(CalendarEvent)
@@ -770,6 +810,18 @@ def get_agenda():
     if days < 1 or days > 60:
         raise InvalidParam("days 必须在 1–60 之间")
     return ok(build_agenda(current_user(), days))
+
+
+@bp.get("/calendar/events")
+@login_required
+def list_events():
+    """R37：计划与任务页读取本人全部个人日程（原日历新建的日程在这里也能看到）。"""
+    rows = db.session.execute(
+        db.select(CalendarEvent)
+        .where(CalendarEvent.user_id == current_user().id)
+        .order_by(CalendarEvent.event_date, CalendarEvent.event_time, CalendarEvent.created_at)
+    ).scalars().all()
+    return ok([serialize_event(e) for e in rows])
 
 
 @bp.post("/calendar/events")

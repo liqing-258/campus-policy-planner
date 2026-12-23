@@ -1,545 +1,563 @@
 <script setup lang="ts">
 /**
- * 计划与任务（M5）。
+ * 计划与任务（R37）。
  *
- * 两件事：看已确认的计划、推进任务状态。状态机在后端也校验一遍，
- * 这里只是把"能点哪个按钮"提前算出来，避免用户点完才被告知非法。
+ * 单栏任务工作区：右上“新建日程”直接创建个人任务/计划；任务按后台用当前北京时间
+ * 派生的 view_status 自动进入待办 / 进行中 / 已逾期 / 已完成。日历个人日程也在这里可见。
+ * 旧“左侧计划列表 + 选中计划详情”的入口已按需求删除；政策计划仍保留在后端。
  */
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { ApiError, api, type Paged, type PlanRow, type TaskRow } from '../api/client'
-import {
-  PLAN_STATUS_LABEL,
-  TASK_NEXT,
-  TASK_STATUS_LABEL,
-  formatDate,
-  formatTime,
-} from '../utils/format'
-import FavoriteButton from '../components/FavoriteButton.vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ApiError, api, type CalendarEventRow, type Paged, type TaskRow } from '../api/client'
 
-const route = useRoute()
-const plans = ref<PlanRow[]>([])
-const planTotal = ref(0)
-const statusFilter = ref('')
-const activePlan = ref('')
+type BoardStatus = 'todo' | 'doing' | 'overdue' | 'done'
+type Group = { key: BoardStatus; label: string; items: TaskRow[] }
+const ORDER: BoardStatus[] = ['doing', 'todo', 'overdue', 'done']
+const LABEL: Record<BoardStatus, string> = { doing: '进行中', todo: '待办', overdue: '已逾期', done: '已完成' }
+const PRIORITY_OPTIONS = [
+  { value: 'P0', label: 'P0 · 紧急' },
+  { value: 'P1', label: 'P1 · 重要' },
+  { value: 'P2', label: 'P2 · 普通' },
+  { value: 'P3', label: 'P3 · 较低' },
+]
+
 const tasks = ref<TaskRow[]>([])
+const events = ref<CalendarEventRow[]>([])
 const loading = ref(false)
-const taskLoading = ref(false)
 const error = ref('')
+const notice = ref('')
+const acting = ref('')
+let noticeTimer: number | undefined
+let refreshTimer: number | undefined
 
-const newTaskTitle = ref('')
+const createOpen = ref(false)
 const creating = ref(false)
+const form = ref({ title: '', start_local: '', due_local: '', priority: 'P2', description: '' })
+const formError = ref('')
+const titleInput = ref<HTMLInputElement | null>(null)
 
-async function loadPlans() {
-  loading.value = true
-  error.value = ''
-  try {
-    const params = new URLSearchParams({ page: '1', page_size: '30' })
-    if (statusFilter.value) params.set('status', statusFilter.value)
-    const data = await api.get<Paged<PlanRow>>(`/plans?${params}`)
-    plans.value = data.items
-    planTotal.value = data.total
-    if (!activePlan.value && data.items.length) {
-      // `/plans?plan=<id>` 是日历"打开计划"进来的深链。找不到就退回第一条——
-      // 计划可能已被归档而当前筛选是"已确认"，此时停在一个空白详情页更糟。
-      const wanted = String(route.query.plan ?? '')
-      const hit = data.items.find((row) => row.id === wanted)
-      await openPlan(hit ?? data.items[0])
+const extendTask = ref<TaskRow | null>(null)
+const extendValue = ref('')
+const extendError = ref('')
+const deleting = ref<{ kind: 'task' | 'event'; id: string; title: string } | null>(null)
+const deleteError = ref('')
+
+const bjFmt = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
+
+function toMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError ? err.message : err instanceof Error ? err.message : fallback
+}
+
+function bjParts(date: Date): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const part of bjFmt.formatToParts(date)) {
+    if (part.type !== 'literal') out[part.type] = part.value
+  }
+  return out
+}
+
+/** 展示固定北京时间：页面不依赖浏览器本地时区。 */
+function formatBeijing(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const p = bjParts(d)
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+}
+
+/** 当前北京时间 → datetime-local 的 YYYY-MM-DDTHH:mm（不依赖浏览器时区）。 */
+function toBeijingInput(date: Date): string {
+  const p = bjParts(date)
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+
+/** datetime-local 是北京时间墙上时间；明确按 +08:00 解析后生成 UTC ISO。 */
+function parseBeijingInput(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
+  if (!m) return null
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+08:00`)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+function viewStatus(t: TaskRow): BoardStatus | 'cancelled' {
+  if (t.view_status) return t.view_status as BoardStatus | 'cancelled'
+  if (t.status === 'done') return 'done'
+  if (t.status === 'cancelled') return 'cancelled'
+  if (t.due_at && Date.parse(t.due_at) <= Date.now()) return 'overdue'
+  if (t.status === 'doing' || (t.start_at && Date.parse(t.start_at) <= Date.now())) return 'doing'
+  return 'todo'
+}
+
+function priorityRank(p: string): number {
+  const i = ['P0', 'P1', 'P2', 'P3'].indexOf(p)
+  return i < 0 ? 2 : i
+}
+
+function byTime(a: string | null, b: string | null): number {
+  return (a ? Date.parse(a) : Number.POSITIVE_INFINITY) - (b ? Date.parse(b) : Number.POSITIVE_INFINITY)
+}
+
+const visibleTasks = computed(() => tasks.value.filter((t) => viewStatus(t) !== 'cancelled'))
+const groups = computed<Group[]>(() => ORDER.map((key) => {
+  const items = visibleTasks.value.filter((t) => viewStatus(t) === key)
+  items.sort((a, b) => {
+    if (key === 'done') {
+      const byDone = byTime(b.completed_at, a.completed_at)
+      return byDone || priorityRank(a.priority) - priorityRank(b.priority) || a.title.localeCompare(b.title)
     }
+    const byDue = byTime(a.due_at, b.due_at)
+    const byStart = byTime(a.start_at, b.start_at)
+    return (key === 'doing' ? byDue : key === 'overdue' ? byDue : byStart)
+      || priorityRank(a.priority) - priorityRank(b.priority) || a.title.localeCompare(b.title)
+  })
+  return { key, label: LABEL[key], items }
+}).filter((g) => g.items.length > 0))
+
+const sortedEvents = computed(() => [...events.value].sort((a, b) =>
+  a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '')))
+
+function showNotice(text: string) {
+  notice.value = text
+  if (noticeTimer) window.clearTimeout(noticeTimer)
+  noticeTimer = window.setTimeout(() => { notice.value = '' }, 3200)
+}
+
+async function loadAll(showSpinner = true) {
+  if (showSpinner && !tasks.value.length) loading.value = true
+  try {
+    // 最多翻20页(2000条)，防止遗漏旧任务；每页用后端上限100。
+    const all: TaskRow[] = []
+    for (let page = 1; page <= 20; page++) {
+      const data = await api.get<Paged<TaskRow>>(`/tasks?page=${page}&page_size=100`)
+      all.push(...data.items)
+      if (!data.has_more) break
+    }
+    tasks.value = all
+    events.value = await api.get<CalendarEventRow[]>('/calendar/events')
+    error.value = ''
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '计划加载失败'
+    error.value = toMessage(err, '任务加载失败')
   } finally {
     loading.value = false
   }
 }
 
-async function openPlan(plan: PlanRow) {
-  activePlan.value = plan.id
-  taskLoading.value = true
-  newTaskTitle.value = ''
-  try {
-    const data = await api.get<Paged<TaskRow>>(`/tasks?plan_id=${plan.id}&page=1&page_size=100`)
-    tasks.value = data.items
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : '任务加载失败'
-  } finally {
-    taskLoading.value = false
+function openCreate() {
+  form.value = {
+    title: '', start_local: toBeijingInput(new Date()), due_local: '',
+    priority: 'P2', description: '',
   }
+  formError.value = ''
+  createOpen.value = true
+  nextTick(() => titleInput.value?.focus())
 }
 
-async function moveTask(task: TaskRow, to: string) {
-  error.value = ''
-  try {
-    await api.post<TaskRow>(`/tasks/${task.id}/status`, { status: to })
-    await openPlan({ id: activePlan.value } as PlanRow)
-  } catch (err) {
-    error.value = err instanceof ApiError
-      ? `${err.code} · ${err.message}`
-      : (err instanceof Error ? err.message : '状态更新失败')
-  }
+function closeCreate() {
+  if (creating.value) return
+  createOpen.value = false
 }
 
-async function createTask() {
-  const title = newTaskTitle.value.trim()
-  if (!title || !activePlan.value) return
+async function submitCreate() {
+  formError.value = ''
+  const title = form.value.title.trim()
+  if (!title) { formError.value = '请填写项目名称'; return }
+  if (!form.value.start_local) { formError.value = '请选择项目起始时间'; return }
+  const startIso = parseBeijingInput(form.value.start_local)
+  if (!startIso) { formError.value = '项目起始时间格式不正确'; return }
+  const dueIso = form.value.due_local ? parseBeijingInput(form.value.due_local) : null
+  if (form.value.due_local && !dueIso) { formError.value = '截止时间格式不正确'; return }
+  if (dueIso && Date.parse(dueIso) <= Date.parse(startIso)) {
+    formError.value = '截止时间必须晚于项目起始时间'; return
+  }
   creating.value = true
-  error.value = ''
   try {
-    await api.post<TaskRow>('/tasks', { plan_id: activePlan.value, title, priority: 'P2' })
-    newTaskTitle.value = ''
-    await openPlan({ id: activePlan.value } as PlanRow)
+    await api.post<TaskRow>('/tasks', {
+      title,
+      start_at: startIso,
+      due_at: dueIso,
+      priority: form.value.priority,
+      description: form.value.description.trim() || null,
+    })
+    createOpen.value = false
+    await loadAll(false)
+    showNotice('日程已创建')
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '创建失败'
+    formError.value = toMessage(err, '创建失败')
   } finally {
     creating.value = false
   }
 }
 
-async function archivePlan(plan: PlanRow) {
-  if (!window.confirm(`归档「${plan.title}」？归档后任务不再推进。`)) return
+async function startTask(task: TaskRow) {
+  if (acting.value) return
+  acting.value = task.id
   try {
-    await api.patch<PlanRow>(`/plans/${plan.id}`, { status: 'archived' })
-    await loadPlans()
+    await api.post<TaskRow>(`/tasks/${task.id}/start`, {})
+    await loadAll(false)
+    showNotice('任务已开始')
   } catch (err) {
-    error.value = err instanceof ApiError
-      ? `${err.code} · ${err.message}`
-      : (err instanceof Error ? err.message : '归档失败')
-  }
+    error.value = toMessage(err, '开始失败')
+  } finally { acting.value = '' }
 }
 
-const activePlanRow = computed(() => plans.value.find((p) => p.id === activePlan.value) ?? null)
-
-const groups = computed(() => {
-  const order: TaskRow['status'][] = ['doing', 'todo', 'deferred', 'done', 'cancelled']
-  return order
-    .map((status) => ({ status, items: tasks.value.filter((t) => t.status === status) }))
-    .filter((g) => g.items.length > 0)
-})
-
-const progress = computed(() => {
-  const total = tasks.value.length
-  if (!total) return 0
-  return Math.round((tasks.value.filter((t) => t.status === 'done').length / total) * 100)
-})
-
-/**
- * 计划列表卡片的迷你进度。
- *
- * 用后端在 `GET /plans` 里一并下发的 `task_counts`，而不是为每张卡片再请求一次
- * `/tasks?plan_id=`——那是原来切换计划才拉任务的写法，列表要显示进度时就会变成
- * N+1（R19 的 P3-02）。这里只读已到手的数字，不发请求。
- */
-function planPct(plan: PlanRow): number {
-  const counts = plan.task_counts
-  if (!counts || !counts.total) return 0
-  return Math.round((counts.done / counts.total) * 100)
+async function completeTask(task: TaskRow) {
+  if (acting.value) return
+  acting.value = task.id
+  try {
+    await api.post<TaskRow>(`/tasks/${task.id}/status`, { status: 'done' })
+    await loadAll(false)
+    showNotice('已标记完成')
+  } catch (err) {
+    error.value = toMessage(err, '更新失败')
+  } finally { acting.value = '' }
 }
 
-onMounted(loadPlans)
+async function restoreTask(task: TaskRow) {
+  if (acting.value) return
+  acting.value = task.id
+  try {
+    await api.post<TaskRow>(`/tasks/${task.id}/status`, { status: 'todo' })
+    await loadAll(false)
+    showNotice('已恢复为未完成')
+  } catch (err) {
+    error.value = toMessage(err, '更新失败')
+  } finally { acting.value = '' }
+}
+
+function openExtend(task: TaskRow) {
+  extendTask.value = task
+  extendError.value = ''
+  const currentDue = task.due_at ? new Date(task.due_at) : null
+  const seed = currentDue && currentDue.getTime() > Date.now()
+    ? currentDue
+    : new Date(Date.now() + 24 * 60 * 60 * 1000)
+  extendValue.value = toBeijingInput(seed)
+}
+
+function closeExtend() {
+  if (acting.value) return
+  extendTask.value = null
+  extendError.value = ''
+}
+
+async function submitExtend() {
+  const task = extendTask.value
+  if (!task) return
+  extendError.value = ''
+  if (!extendValue.value) { extendError.value = '请选择新的截止时间'; return }
+  const dueIso = parseBeijingInput(extendValue.value)
+  if (!dueIso) { extendError.value = '截止时间格式不正确'; return }
+  acting.value = task.id
+  try {
+    await api.patch<TaskRow>(`/tasks/${task.id}`, { due_at: dueIso })
+    extendTask.value = null
+    await loadAll(false)
+    showNotice('截止时间已更新')
+  } catch (err) {
+    extendError.value = toMessage(err, '修改截止时间失败')
+  } finally { acting.value = '' }
+}
+
+function askDelete(kind: 'task' | 'event', item: { id: string; title: string }) {
+  deleteError.value = ''
+  deleting.value = { kind, id: item.id, title: item.title }
+}
+
+function closeDelete() {
+  if (acting.value) return
+  deleting.value = null
+  deleteError.value = ''
+}
+
+async function confirmDelete() {
+  const target = deleting.value
+  if (!target) return
+  acting.value = target.id
+  deleteError.value = ''
+  try {
+    if (target.kind === 'task') await api.remove(`/tasks/${target.id}`)
+    else await api.remove(`/calendar/events/${target.id}`)
+    deleting.value = null
+    await loadAll(false)
+    showNotice('已删除')
+  } catch (err) {
+    deleteError.value = toMessage(err, '删除失败')
+  } finally { acting.value = '' }
+}
+
+onMounted(async () => {
+  await loadAll()
+  // 到点自动换区/24h提醒由后端派生；页面定时重新取数，不依赖用户刷新。
+  refreshTimer = window.setInterval(() => { void loadAll(false) }, 30000)
+})
+onBeforeUnmount(() => {
+  if (refreshTimer) window.clearInterval(refreshTimer)
+  if (noticeTimer) window.clearTimeout(noticeTimer)
+})
 </script>
 
 <template>
-  <div class="page">
+  <div class="page plans-page">
     <header class="page-head">
       <div>
         <h2>计划与任务</h2>
       </div>
+      <button class="btn new-schedule-btn" @click="openCreate">新建日程</button>
     </header>
 
-    <p v-if="error" class="err-line">{{ error }}</p>
+    <p v-if="error" class="err-line" role="alert">{{ error }}</p>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
-    <div class="layout">
-      <section class="card list-card">
-        <div class="plan-list-head">
-          <h3>计划（{{ planTotal }}）</h3>
-          <select v-model="statusFilter" class="select plan-filter" aria-label="按计划状态筛选" @change="loadPlans">
-            <option value="">全部计划</option>
-            <option value="draft">草稿</option>
-            <option value="confirmed">已确认</option>
-            <option value="archived">已归档</option>
-          </select>
-        </div>
-        <p v-if="loading" class="muted small">加载中…</p>
-        <p v-else-if="!plans.length" class="muted small">
-          <template v-if="statusFilter">当前筛选下没有计划，可以切换回“全部计划”。</template>
-          <template v-else>还没有计划。到「资格匹配」页比对一次，然后生成计划草稿并确认。</template>
+    <section class="card task-board" aria-label="我的任务">
+      <div class="board-head">
+        <h3>我的任务</h3>
+        <span class="muted small">共 {{ visibleTasks.length }} 项</span>
+      </div>
+
+      <p v-if="loading" class="muted small">任务加载中…</p>
+      <template v-else>
+        <p v-if="!visibleTasks.length" class="empty">
+          还没有任务。点击右上角「新建日程」创建第一条任务或计划。
         </p>
-        <ul v-else class="plan-list">
-          <li
-            v-for="p in plans"
-            :key="p.id"
-            :class="{ active: activePlan === p.id }"
-            @click="openPlan(p)"
-          >
-            <div class="plan-title">{{ p.title }}</div>
-            <div class="plan-meta">
-              <span :class="['tag', p.status === 'confirmed' ? 'met' : 'plain']">
-                {{ PLAN_STATUS_LABEL[p.status] ?? p.status }}
-              </span>
-              <span class="muted tiny">{{ formatTime(p.created_at) }}</span>
-              <FavoriteButton target-type="plan" :target-id="p.id" />
-            </div>
-            <!-- 进度放在卡片里：不进详情页也能看出哪个计划快办完了（P3-02） -->
-            <div v-if="p.task_counts && p.task_counts.total" class="plan-progress">
-              <span class="mini-track"><i :style="{ width: planPct(p) + '%' }" /></span>
-              <span class="muted tiny">{{ p.task_counts.done }}/{{ p.task_counts.total }} 项</span>
-            </div>
-          </li>
-        </ul>
-      </section>
-
-      <section class="card detail-card">
-        <template v-if="activePlanRow">
-          <div class="detail-head">
-            <div>
-              <h3>{{ activePlanRow.title }}</h3>
-              <p class="muted tiny">
-                {{ PLAN_STATUS_LABEL[activePlanRow.status] }} ·
-                创建 {{ formatTime(activePlanRow.created_at) }}
-                <template v-if="activePlanRow.confirmed_at">
-                  · 确认 {{ formatTime(activePlanRow.confirmed_at) }}
-                </template>
-              </p>
-            </div>
-            <button
-              v-if="activePlanRow.status !== 'archived'"
-              class="btn btn-ghost"
-              @click="archivePlan(activePlanRow)"
-            >归档</button>
-          </div>
-
-          <div class="progress">
-            <div class="bar"><span :style="{ width: `${progress}%` }" /></div>
-            <span class="muted tiny">已完成 {{ progress }}%（{{ tasks.length }} 项任务）</span>
-          </div>
-
-          <p v-if="taskLoading" class="muted small">任务加载中…</p>
-
-          <div v-for="group in groups" :key="group.status" class="task-group">
-            <h4 :class="['group-head', group.status]">
-              {{ TASK_STATUS_LABEL[group.status] }}（{{ group.items.length }}）
-            </h4>
-            <ul class="tasks">
-              <li v-for="t in group.items" :key="t.id" :class="{ done: t.status === 'done' }">
+        <section v-for="group in groups" :key="group.key" class="task-group">
+          <h4 :class="['group-head', group.key]">{{ group.label }}（{{ group.items.length }}）</h4>
+          <ul class="tasks">
+            <li v-for="t in group.items" :key="t.id" :class="['task-row', { done: group.key === 'done' }]">
+              <div class="task-info">
                 <div class="task-head">
-                  <span class="tag plain">{{ t.priority }}</span>
+                  <span class="tag plain priority-tag">{{ t.priority }}</span>
                   <span class="task-title">{{ t.title }}</span>
-                  <span v-if="t.needs_human_confirmation" class="tag unknown">需确认</span>
+                  <span v-if="group.key === 'overdue'" class="overdue-tag">已逾期</span>
+                  <span v-if="t.due_soon" class="due-soon">还差{{ t.hours_to_due }}小时截止</span>
                 </div>
-                <p v-if="t.description" class="muted small">{{ t.description }}</p>
-                <p class="muted tiny">
-                  截止：{{ t.due_at ? formatDate(t.due_at) : '未定' }}
-                  <template v-if="t.due_at && t.due_source === 'rule'">（来源：政策原文）</template>
-                  <template v-if="t.required_materials"> · 材料：{{ t.required_materials }}</template>
-                </p>
-                <p v-if="t.note" class="note">{{ t.note }}</p>
-                <div class="task-actions">
-                  <button
-                    v-for="next in TASK_NEXT[t.status] ?? []"
-                    :key="next.to"
-                    class="btn btn-ghost small-btn"
-                    @click="moveTask(t, next.to)"
-                  >{{ next.label }}</button>
+                <p v-if="t.description" class="task-desc">{{ t.description }}</p>
+                <div class="task-times">
+                  <span class="time-item"><span class="time-label">开始时间</span><span class="mono">{{ formatBeijing(t.start_at) || '未设置' }}</span></span>
+                  <span class="time-item"><span class="time-label">截止时间</span><span class="mono">{{ formatBeijing(t.due_at) || '未设置' }}</span></span>
                 </div>
-              </li>
-            </ul>
-          </div>
+              </div>
+              <div class="task-actions">
+                <template v-if="group.key === 'todo'">
+                  <button class="btn btn-sm" :disabled="acting === t.id" @click="startTask(t)">开始</button>
+                  <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="completeTask(t)">完成</button>
+                </template>
+                <template v-else-if="group.key === 'doing'">
+                  <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="completeTask(t)">完成</button>
+                  <button v-if="t.can_extend" class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="openExtend(t)">延期</button>
+                </template>
+                <template v-else-if="group.key === 'overdue'">
+                  <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="completeTask(t)">完成</button>
+                  <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="openExtend(t)">延期</button>
+                </template>
+                <template v-else>
+                  <button class="btn btn-ghost btn-sm" :disabled="acting === t.id" @click="restoreTask(t)">撤销完成</button>
+                </template>
+                <button class="btn btn-ghost btn-sm danger-btn" :disabled="acting === t.id" @click="askDelete('task', t)">删除</button>
+              </div>
+            </li>
+          </ul>
+        </section>
 
-          <div class="add-task">
-            <input
-              v-model="newTaskTitle"
-              class="input"
-              placeholder="补充一条自己的待办"
-              @keyup.enter="createTask"
-            />
-            <button class="btn" :disabled="creating || !newTaskTitle.trim()" @click="createTask">
-              {{ creating ? '添加中…' : '添加' }}
-            </button>
+        <section v-if="sortedEvents.length" class="calendar-events">
+          <h4 class="group-head">来自校园日历的日程（{{ sortedEvents.length }}）</h4>
+          <ul class="event-list">
+            <li v-for="e in sortedEvents" :key="e.id" class="event-row">
+              <span class="mono event-date">{{ e.date }}<template v-if="e.time"> {{ e.time }}</template></span>
+              <span class="event-title">{{ e.title }}</span>
+              <span v-if="e.note" class="muted small event-note">{{ e.note }}</span>
+              <button class="btn btn-ghost btn-sm danger-btn" @click="askDelete('event', e)">删除</button>
+            </li>
+          </ul>
+        </section>
+      </template>
+    </section>
+
+    <!-- 新建日程 -->
+    <div v-if="createOpen" class="modal-mask" @click.self="closeCreate">
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-schedule-title" @keydown.esc="closeCreate">
+        <header class="modal-head">
+          <h3 id="create-schedule-title">新建日程</h3>
+          <button class="modal-x" type="button" aria-label="关闭" :disabled="creating" @click="closeCreate">×</button>
+        </header>
+        <form class="modal-form" @submit.prevent="submitCreate">
+          <label class="form-field">
+            <span>项目名称 <em>*</em></span>
+            <input ref="titleInput" v-model="form.title" class="input" maxlength="100" placeholder="例如：申请国家励志奖学金" />
+          </label>
+          <div class="field-grid">
+            <label class="form-field">
+              <span>项目起始时间 <em>*</em></span>
+              <input v-model="form.start_local" class="input" type="datetime-local" />
+            </label>
+            <label class="form-field">
+              <span>截止时间（可不填）</span>
+              <input v-model="form.due_local" class="input" type="datetime-local" />
+            </label>
           </div>
-        </template>
-        <p v-else class="muted small">左侧选择一个计划。</p>
+          <label class="form-field">
+            <span>重要级</span>
+            <select v-model="form.priority" class="input">
+              <option v-for="opt in PRIORITY_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>项目描述</span>
+            <textarea v-model="form.description" class="input" rows="3" maxlength="2000" placeholder="补充说明这个项目的目标或注意事项（可选）" />
+          </label>
+          <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" :disabled="creating" @click="closeCreate">取消</button>
+            <button class="btn" type="submit" :disabled="creating">{{ creating ? '创建中…' : '创建' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 延期：只改截止时间 -->
+    <div v-if="extendTask" class="modal-mask" @click.self="closeExtend">
+      <section class="modal-card small-modal" role="dialog" aria-modal="true" aria-labelledby="extend-title" @keydown.esc="closeExtend">
+        <header class="modal-head">
+          <h3 id="extend-title">修改截止时间</h3>
+          <button class="modal-x" type="button" aria-label="关闭" :disabled="!!acting" @click="closeExtend">×</button>
+        </header>
+        <form class="modal-form" @submit.prevent="submitExtend">
+          <p class="modal-item-title">{{ extendTask.title }}</p>
+          <label class="form-field">
+            <span>新的截止时间</span>
+            <input v-model="extendValue" class="input" type="datetime-local" />
+          </label>
+          <p class="muted small">新的截止时间晚于当前北京时间后，任务会回到「进行中」；仍早于当前时间则保持「已逾期」。</p>
+          <p v-if="extendError" class="form-error" role="alert">{{ extendError }}</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" :disabled="!!acting" @click="closeExtend">取消</button>
+            <button class="btn" type="submit" :disabled="!!acting">{{ acting ? '保存中…' : '保存' }}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 删除确认 -->
+    <div v-if="deleting" class="modal-mask" @click.self="closeDelete">
+      <section class="modal-card small-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title" @keydown.esc="closeDelete">
+        <header class="modal-head">
+          <h3 id="delete-title">删除{{ deleting.kind === 'task' ? '任务' : '日程' }}</h3>
+          <button class="modal-x" type="button" aria-label="关闭" :disabled="!!acting" @click="closeDelete">×</button>
+        </header>
+        <p class="modal-item-title">{{ deleting.title }}</p>
+        <p class="muted small">删除后无法恢复，该{{ deleting.kind === 'task' ? '任务' : '日程' }}将从计划与任务和校园日历中同步移除。</p>
+        <p v-if="deleteError" class="form-error" role="alert">{{ deleteError }}</p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" :disabled="!!acting" @click="closeDelete">取消</button>
+          <button class="btn btn-danger" type="button" :disabled="!!acting" @click="confirmDelete">{{ acting ? '删除中…' : '确认删除' }}</button>
+        </div>
       </section>
     </div>
   </div>
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .page-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
 }
+.page-head h2 { margin: 0; }
+.new-schedule-btn { min-width: 112px; min-height: 40px; }
+.small { font-size: 12px; }
 
-.small {
-  font-size: 12px;
-}
-
-.plan-list-head {
+.task-board { min-width: 0; }
+.board-head {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  margin-bottom: var(--space-3);
-}
-
-.plan-list-head h3 {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.plan-filter {
-  min-height: 32px;
-  min-width: 0;
-  padding: 0 8px;
-  font-size: 12.5px;
-}
-
-.tiny {
-  font-size: 11px;
-}
-
-.select,
-.input {
-  min-height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-control);
-  background: var(--c-surface-2);
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--c-text);
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.plan-list {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.plan-list li {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.plan-list li:hover {
-  background: var(--c-bg);
-}
-
-.plan-list li.active {
-  background: var(--c-primary-weak);
-  border-color: var(--c-primary-border);
-}
-
-.plan-title {
-  font-size: 16px;
-  font-weight: 500;
-  margin-bottom: var(--space-1);
-}
-
-.plan-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* 列表卡片的迷你进度：与详情区 .bar 同一套色（边框灰底 + met 绿填充），
-   只是更细更短——列表要的是"扫一眼看出进度"，不是精确读数 */
-.plan-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: 6px;
-}
-
-.mini-track {
-  flex: 1;
-  height: 4px;
-  background: var(--c-border);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.mini-track i {
-  display: block;
-  height: 100%;
-  background: var(--c-met);
-  border-radius: 999px;
-  transition: width 0.24s ease;
-}
-
-.detail-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  align-items: baseline;
   gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
+.board-head h3 { margin: 0; }
+.empty { margin: var(--space-3) 0 0; color: var(--c-text-2); }
 
-.progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-3) 0;
-}
-
-.bar {
-  flex: 1;
-  height: 6px;
-  background: var(--c-border);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--c-met);
-  transition: width 0.3s ease;
-}
-
-.task-group {
-  margin-top: var(--space-4);
-}
-
+.task-group { margin-top: var(--space-4); }
 .group-head {
-  font-size: 16px;
   margin: 0 0 var(--space-2);
-  color: var(--c-text-2);
+  font-size: 16px;
   font-weight: 600;
+  color: var(--c-text-2);
 }
+.group-head.doing { color: var(--c-primary); }
+.group-head.overdue { color: var(--c-not-met); }
+.group-head.done { color: var(--c-met); }
 
-.group-head.doing {
-  color: var(--c-primary);
-}
-
-.group-head.done {
-  color: var(--c-met);
-}
-
-.tasks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.task-row {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.tasks li {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-control);
+  background: var(--c-surface);
 }
+.task-row.done { opacity: .68; }
+.task-info { min-width: 0; flex: 1; }
+.task-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.task-title { font-size: 16px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.task-row.done .task-title { text-decoration: line-through; }
+.task-desc { margin: var(--space-1) 0 0; font-size: 13px; color: var(--c-text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-times { display: flex; flex-wrap: wrap; gap: 6px var(--space-4); margin-top: var(--space-2); font-size: 12.5px; color: var(--c-text-2); }
+.time-item { display: inline-flex; align-items: baseline; gap: 6px; }
+.time-label { color: var(--c-dim); }
+.due-soon { color: var(--c-unknown); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.overdue-tag { color: var(--c-not-met); font-size: 12px; font-weight: 600; }
+.task-actions { flex: none; display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; max-width: 230px; }
+.danger-btn { color: var(--c-not-met); }
+.btn:disabled { opacity: .5; }
 
-.tasks li.done {
-  opacity: 0.72;
+.calendar-events { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--c-border); }
+.event-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.event-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--c-border); border-radius: var(--radius-control); }
+.event-date { font-size: 12px; color: var(--c-text-2); flex: none; }
+.event-title { font-size: 15px; font-weight: 500; flex: 1; min-width: 120px; overflow-wrap: anywhere; }
+.event-note { max-width: 420px; overflow-wrap: anywhere; }
+
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--c-border); white-space: nowrap; }
+.tag.plain { color: var(--c-text-2); background: var(--c-bg); }
+.err-line { color: var(--c-not-met); font-size: 13px; margin: 0; }
+.notice { margin: 0; color: var(--c-met); font-size: 13px; }
+
+.modal-mask {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(15, 40, 36, .32);
 }
-
-.task-head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  flex-wrap: wrap;
+.modal-card {
+  width: min(620px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 18px;
+  box-shadow: var(--shadow-pop); padding: 22px 24px;
 }
+.small-modal { width: min(480px, 100%); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.modal-head h3 { margin: 0; }
+.modal-x { border: 0; background: transparent; color: var(--c-dim); font-size: 24px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 8px; }
+.modal-x:hover { background: var(--c-surface-2); color: var(--c-text); }
+.modal-form { display: flex; flex-direction: column; gap: var(--space-3); }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.form-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--c-text-2); min-width: 0; }
+.form-field em { color: var(--c-not-met); font-style: normal; }
+.form-field .input { width: 100%; box-sizing: border-box; min-height: 40px; padding: 8px 10px; border: 1px solid var(--c-border); border-radius: var(--radius-control); background: var(--c-surface-2); font: inherit; font-size: 14px; color: var(--c-text); }
+.form-field textarea.input { resize: vertical; line-height: 1.55; }
+.form-error { margin: 0; color: var(--c-not-met); font-size: 13px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1); }
+.modal-item-title { margin: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.small-modal > p { margin: 0 0 var(--space-3); }
 
-.task-title {
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.tasks li.done .task-title {
-  text-decoration: line-through;
-}
-
-.task-actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.note {
-  margin: var(--space-1) 0 0;
-  font-size: 11px;
-  color: var(--c-unknown);
-  background: var(--c-warn-bg);
-  border-left: 2px solid var(--c-warn-border);
-  padding: 2px var(--space-2);
-}
-
-.small-btn {
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  font-size: 12px;
-}
-
-.add-task {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--c-border);
-}
-
-.add-task .input {
-  flex: 1;
-}
-
-.tag {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  border: 1px solid var(--c-border);
-  white-space: nowrap;
-}
-
-.tag.met {
-  color: var(--c-met);
-  border-color: var(--c-met-border);
-  background: var(--c-met-bg);
-}
-
-.tag.unknown {
-  color: var(--c-unknown);
-  border-color: var(--c-warn-border);
-  background: var(--c-warn-bg);
-}
-
-.tag.plain {
-  color: var(--c-text-2);
-  background: var(--c-bg);
-}
-
-.err-line {
-  color: var(--c-not-met);
-  font-size: 13px;
-  margin: 0;
-}
-
-@media (max-width: 860px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 760px) {
+  .task-row { flex-direction: column; }
+  .task-actions { max-width: none; justify-content: flex-start; }
+  .field-grid { grid-template-columns: 1fr; }
+  .new-schedule-btn { min-height: 40px; }
 }
 </style>

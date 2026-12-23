@@ -487,7 +487,9 @@ const CATEGORY_OPTIONS: { key: CalendarCategory; label: string }[] = [
 function kindLabel(item: CalendarItem): string {
   if (item.kind === 'event') return '个人日程'
   if (item.kind === 'policy') return '政策节点'
-  return TASK_STATUS_LABEL[item.status] ?? item.status
+  const state = item.view_status ?? item.status
+  if (state === 'overdue') return '已逾期'
+  return TASK_STATUS_LABEL[state] ?? state
 }
 </script>
 
@@ -711,6 +713,10 @@ function kindLabel(item: CalendarItem): string {
             <h4 class="detail-title">{{ selected.title }}</h4>
 
             <dl class="kv">
+              <template v-if="selected.phase_label">
+                <dt>任务节点</dt>
+                <dd>{{ selected.phase_label }}</dd>
+              </template>
               <dt>日期</dt>
               <dd>
                 <template v-if="selected.date">

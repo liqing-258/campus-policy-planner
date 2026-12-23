@@ -23,7 +23,7 @@ from app.errors import (
     StateTransitionInvalid,
 )
 from app.models import ActionPlan, Task, db
-from app.plans import serialize_task, _parse_iso
+from app.plans import serialize_task, _parse_iso, task_view_status
 from app.schemas import TaskCreateRequest, TaskPatchRequest, TaskStatusRequest, validate
 from shared.enums import (
     PLAN_ARCHIVED,
@@ -91,7 +91,8 @@ def list_tasks():
         stmt.order_by(Task.sort_order, Task.created_at)
         .offset((page - 1) * page_size).limit(page_size)
     ).scalars().all()
-    return ok(paginated([serialize_task(t) for t in rows], total, page, page_size))
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return ok(paginated([serialize_task(t, now=now) for t in rows], total, page, page_size))
 
 
 @bp.post("/tasks")
@@ -99,27 +100,39 @@ def list_tasks():
 def create_task():
     user = current_user()
     data = validate(TaskCreateRequest, body_json())
-    plan = _own_plan_or_raise(data.plan_id, user)
+    plan = None
+    if data.plan_id:
+        plan = _own_plan_or_raise(data.plan_id, user)
+        # 未确认的计划里没有任务表记录，手工加一条会造成"有任务但没有确认过计划"的脏状态
+        if plan.status != PLAN_CONFIRMED:
+            raise StateTransitionInvalid(
+                f"计划当前状态为 {plan.status}，请先确认计划再添加任务"
+            )
+    elif not data.start_at:
+        raise InvalidParam("个人任务必须填写项目起始时间")
 
-    # 未确认的计划里没有任务表记录，手工加一条会造成"有任务但没有确认过计划"的脏状态
-    if plan.status != PLAN_CONFIRMED:
-        raise StateTransitionInvalid(
-            f"计划当前状态为 {plan.status}，请先确认计划再添加任务"
-        )
-
+    start_at = _parse_iso(data.start_at) if data.start_at else None
     due_at = _parse_iso(data.due_at) if data.due_at else None
+    if start_at is not None and due_at is not None and due_at <= start_at:
+        raise InvalidParam("截止时间必须晚于项目起始时间")
+
+    # R37：新个人任务按北京时间（与 UTC 同一绝对时刻比较）确定初始 raw 状态；
+    # 旧带 plan_id 且不传 start_at 的添加待办路径保持原 todo 语义。
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    status = TASK_DOING if start_at is not None and start_at <= now else TASK_TODO
+    scope = Task.plan_id == plan.id if plan is not None else Task.user_id == user.id
     sort_order = db.session.execute(
-        db.select(db.func.coalesce(db.func.max(Task.sort_order), -1))
-        .where(Task.plan_id == plan.id)
+        db.select(db.func.coalesce(db.func.max(Task.sort_order), -1)).where(scope)
     ).scalar() + 1
 
     task = Task(
-        id=new_ulid(), plan_id=plan.id, user_id=user.id,
+        id=new_ulid(), plan_id=plan.id if plan is not None else None, user_id=user.id,
         title=data.title, description=data.description,
         required_materials=data.required_materials,
+        start_at=start_at,
         due_at=due_at, due_source="manual" if due_at else None,
-        priority=data.priority, status=TASK_TODO,
-        source_document_id=plan.document_id, sort_order=sort_order,
+        priority=data.priority, status=status,
+        source_document_id=plan.document_id if plan is not None else None, sort_order=sort_order,
     )
     db.session.add(task)
     db.session.commit()
@@ -138,12 +151,42 @@ def patch_task(task_id: str):
 
     for key, value in changes.items():
         if key == "due_at":
-            task.due_at = _parse_iso(value) if value else None
+            new_due = _parse_iso(value) if value else None
+            if new_due is not None and task.start_at is not None and new_due <= task.start_at:
+                raise InvalidParam("截止时间必须晚于项目起始时间")
+            was_overdue = task_view_status(task) == "overdue"
+            task.due_at = new_due
             task.due_source = "manual" if value else None
+            # R37：逾期任务延期到未来后立即回到进行中（旧无 start_at 的待办也适用）。
+            if was_overdue and new_due is not None and new_due > datetime.now(timezone.utc).replace(tzinfo=None):
+                task.status = TASK_DOING
+                task.completed_at = None
         else:
             setattr(task, key, value)
     db.session.commit()
     return ok(serialize_task(task))
+
+
+@bp.post("/tasks/<task_id>/start")
+@login_required
+def start_task(task_id: str):
+    """R37：待办任务手动开始（可早于计划开始时间启动）。"""
+    task = _own_task_or_raise(task_id, current_user())
+    if task_view_status(task) != TASK_TODO:
+        raise StateTransitionInvalid("只有待办任务可以点击开始")
+    task.status = TASK_DOING
+    db.session.commit()
+    return ok(serialize_task(task))
+
+
+@bp.delete("/tasks/<task_id>")
+@login_required
+def delete_task(task_id: str):
+    """R37：所有任务均可物理删除；本人校验沿用 _own_task_or_raise。"""
+    task = _own_task_or_raise(task_id, current_user())
+    db.session.delete(task)
+    db.session.commit()
+    return ok({"id": task_id, "deleted": True})
 
 
 @bp.post("/tasks/<task_id>/status")

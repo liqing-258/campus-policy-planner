@@ -516,10 +516,13 @@ class PlanPatchRequest(StrictModel):
 
 
 class TaskCreateRequest(StrictModel):
-    plan_id: str = Field(min_length=1, max_length=26)
+    # R37：plan_id 可空——为空时是“计划与任务”页新建的独立个人任务/日程；
+    # 带 plan_id 的旧路径（已确认政策计划下手工加待办）保持不变。
+    plan_id: str | None = Field(default=None, min_length=1, max_length=26)
     title: str = Field(min_length=1, max_length=100)
     description: str | None = Field(default=None, max_length=2000)
     priority: str = "P2"
+    start_at: str | None = Field(default=None, max_length=64)
     due_at: str | None = None
     required_materials: str | None = Field(default=None, max_length=1000)
 

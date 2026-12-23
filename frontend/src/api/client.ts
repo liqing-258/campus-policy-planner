@@ -751,14 +751,25 @@ export type TaskStatus = 'todo' | 'doing' | 'done' | 'deferred' | 'cancelled'
 
 export interface TaskRow {
   id: string
-  plan_id: string
+  /** R37：个人任务没有政策计划，旧政策任务仍有 plan_id */
+  plan_id: string | null
   title: string
   description: string | null
   required_materials: string | null
   priority: string
   status: TaskStatus
+  /** R37：项目起始时间（UTC ISO）；旧政策任务为 null（仅可手动开始） */
+  start_at: string | null
   due_at: string | null
   due_source: string | null
+  /** R37：按服务器当前时刻派生的显示状态，不落库；新任务到点自动换区 */
+  view_status?: TaskStatus | 'overdue'
+  /** 距截止还剩小时数（向上取整，最小1；无截止或已完成/取消为 null） */
+  hours_to_due?: number | null
+  /** R37：进行中且 24h 内截止 → 显示“还差 N 小时截止”和延期按钮 */
+  due_soon?: boolean
+  can_start?: boolean
+  can_extend?: boolean
   needs_human_confirmation: boolean
   dependency_ids: string[]
   /** 为什么缺日期、需要人工确认什么（来自规则，确认时一并落库） */
@@ -1102,6 +1113,11 @@ export interface CalendarItem {
   time: string | null
   due_at: string | null
   status: string
+  /** R37：新个人任务按开始/截止两个日期分别出现时的派生状态与阶段 */
+  view_status?: string
+  start_at?: string | null
+  occurrence?: 'start' | 'due' | null
+  phase_label?: string | null
   done: boolean
   cancelled: boolean
   overdue: boolean

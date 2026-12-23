@@ -192,13 +192,13 @@ def main() -> int:
       title:getComputedStyle(document.querySelector('.fav-title')).fontSize}))()""")
     check("我的收藏：区块标题18/收藏条目标题17px", px(fav["block"]) == 18 and px(fav["title"]) == 17, str(fav))
 
-    c.goto(base + "/plans"); c.wait_for("document.querySelectorAll('.plan-list li').length>0", 15); time.sleep(.4)
-    c.eval("([...document.querySelectorAll('.plan-list li')].find(li=>li.querySelector('.plan-progress'))||document.querySelector('.plan-list li')).click(); true")
+    c.goto(base + "/plans"); c.wait_for("document.querySelectorAll('.task-row').length>0", 15); time.sleep(.4)
     c.wait_for("document.querySelectorAll('.group-head').length>0", 15); time.sleep(.4)
-    pl = c.eval("""(() => ({list:getComputedStyle(document.querySelector('.plan-title')).fontSize,
+    pl = c.eval("""(() => ({board:getComputedStyle(document.querySelector('.board-head h3')).fontSize,
       group:getComputedStyle(document.querySelector('.group-head')).fontSize,
       task:getComputedStyle(document.querySelector('.task-title')).fontSize}))()""")
-    check("计划与任务：计划标题16/任务分组16/任务标题16px", px(pl["list"]) == 16 and px(pl["group"]) == 16 and px(pl["task"]) == 16, str(pl))
+    check("计划与任务（R37重构）：工作区标题≥18，任务分组16/任务标题16px仍保持",
+          px(pl["board"]) >= 18 and px(pl["group"]) == 16 and px(pl["task"]) == 16, str(pl))
 
     # 资料库详情（点击首个文件）
     c.goto(base + "/library"); c.wait_for("document.querySelectorAll('.doc-table tbody tr').length>0", 15); time.sleep(.5)
