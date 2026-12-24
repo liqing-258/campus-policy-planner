@@ -1144,12 +1144,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* R41：只放大问答页自身的字号阶梯（原11–22px → 12.5–25px，主解答14.5→16.5/用户气泡14→16/输入14→16），
+   让长政策回答与引用/历史更易读；不改其他页面字号、间距、颜色、后端或内容。 */
 /* 整个聊天区固定成一屏：内容区自己滚，输入框永远在最下方 */
 /* 整个聊天区固定成一屏：内容区自己滚，输入框永远在最下方。
    用三行网格而不是 flex 列，是因为输入框要和左侧解答区**同宽对齐**——
    flex 列会让输入框横跨整页（含右侧历史栏），看起来像浮在右边而不是接在对话下面。 */
 .chat {
   display: grid;
+  /* R41：问答页整体文字阶梯放大；未单独指定字号的辅助文字也随容器提升。 */
+  font-size: 15px;
   grid-template-columns: minmax(0, 1fr) 244px;
   grid-template-rows: auto minmax(0, 1fr) auto;
   column-gap: var(--space-4);
@@ -1177,7 +1181,11 @@ onBeforeUnmount(() => {
 
 .chat-title h2 {
   margin: 0 0 3px;
-  font-size: 21px;
+  font-size: 24px;
+}
+
+.chat-head .btn {
+  font-size: 15px;
 }
 
 .chat-title p {
@@ -1186,11 +1194,11 @@ onBeforeUnmount(() => {
 }
 
 .small {
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .tiny {
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .history-toggle {
@@ -1217,7 +1225,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--c-primary-weak);
   color: var(--c-primary);
-  font-size: 11px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1252,7 +1260,7 @@ onBeforeUnmount(() => {
 
 .hello h3 {
   margin: 0 0 var(--space-2);
-  font-size: 22px;
+  font-size: 25px;
 }
 
 .hello-points {
@@ -1264,7 +1272,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 6px;
   text-align: left;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--c-text-2);
 }
 
@@ -1286,7 +1294,7 @@ onBeforeUnmount(() => {
 
 .turn-user p {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
   white-space: pre-wrap;
 }
@@ -1386,7 +1394,7 @@ onBeforeUnmount(() => {
 }
 
 .kicker {
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 6px;
@@ -1400,6 +1408,12 @@ onBeforeUnmount(() => {
   color: var(--c-unknown);
 }
 
+/* R41：收藏是共享子组件，仅在问答页用 :deep 放大其文字；其他页面原尺寸不变。 */
+:deep(.fav-btn .chip) {
+  font-size: 14px;
+  padding: 4px 11px;
+}
+
 .bot-head .muted {
   margin-left: auto;
 }
@@ -1408,7 +1422,7 @@ onBeforeUnmount(() => {
   margin: 0 0 var(--space-3);
   white-space: pre-wrap;
   line-height: 1.9;
-  font-size: 14.5px;
+  font-size: 16.5px;
 }
 
 /* R40：当前这一轮回复的渐进显现。完整内容立即在DOM中占位以保证朗读/选择/自动验收稳定；
@@ -1454,7 +1468,7 @@ onBeforeUnmount(() => {
 
 .sec-title {
   margin: var(--space-4) 0 var(--space-2);
-  font-size: 16.5px;
+  font-size: 18.5px;
   color: var(--c-text-2);
   font-weight: 600;
 }
@@ -1488,7 +1502,7 @@ onBeforeUnmount(() => {
   padding: var(--space-2) var(--space-3);
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--c-text);
 }
 
@@ -1498,7 +1512,7 @@ onBeforeUnmount(() => {
 
 .cite-toggle {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--c-primary);
 }
 
@@ -1509,7 +1523,7 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--c-primary-weak);
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.8;
   color: var(--c-text-2);
 }
@@ -1523,7 +1537,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--c-border);
   border-radius: var(--radius-control);
   background: var(--c-bg);
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
 .src-name {
@@ -1536,7 +1550,7 @@ onBeforeUnmount(() => {
 .src-link {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 /* ---------- 收藏回答（R17） ---------- */
@@ -1591,7 +1605,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius-control);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--c-text);
   background: var(--c-surface-2);
 }
@@ -1599,7 +1613,7 @@ onBeforeUnmount(() => {
 .tiny-btn {
   min-height: 30px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .chip {
@@ -1608,7 +1622,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--c-surface-2);
   color: var(--c-text);
-  font-size: 12.5px;
+  font-size: 14px;
   font-family: inherit;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
@@ -1622,12 +1636,12 @@ onBeforeUnmount(() => {
 
 .tiny-chip {
   padding: 3px 10px;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .related {
   margin: var(--space-4) 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--c-text-2);
 }
 
@@ -1644,7 +1658,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-3);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14.5px;
   flex-wrap: wrap;
 }
 
@@ -1665,7 +1679,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--c-dim);
 }
 
@@ -1708,13 +1722,13 @@ onBeforeUnmount(() => {
 .trace-meta {
   margin-left: auto;
   color: var(--c-text-2);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* R8：展开只有这一行。原来这里是 6 张卡片 + 6 条摘要 + 一段说明。 */
 .trace-line {
   margin: var(--space-2) 0 0;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.9;
   color: var(--c-text-2);
 }
@@ -1760,7 +1774,7 @@ onBeforeUnmount(() => {
   background: none;
   color: var(--c-primary);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -1792,7 +1806,7 @@ onBeforeUnmount(() => {
   width: 100%;
   border-collapse: collapse;
   margin-top: var(--space-2);
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .conflict-table th,
@@ -1829,7 +1843,7 @@ onBeforeUnmount(() => {
   border-left: 3px solid var(--c-not-met);
   color: var(--c-text-2);
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: 14.5px;
 }
 
 /* ---------- 右侧历史 ---------- */
@@ -1849,7 +1863,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--c-text-2);
   padding-bottom: 4px;
 }
@@ -1893,7 +1907,7 @@ onBeforeUnmount(() => {
 }
 
 .h-title {
-  font-size: 15.5px;
+  font-size: 17.5px;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1902,7 +1916,7 @@ onBeforeUnmount(() => {
 }
 
 .h-time {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--c-dim);
 }
 
@@ -1935,7 +1949,7 @@ onBeforeUnmount(() => {
 }
 
 .suggest-label {
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--c-text-2);
 }
 
@@ -1952,7 +1966,7 @@ onBeforeUnmount(() => {
   background: none;
   color: var(--c-dim);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
@@ -1994,7 +2008,7 @@ onBeforeUnmount(() => {
   background: none;
   color: var(--c-text);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
   resize: none;
   outline: none;
@@ -2013,7 +2027,7 @@ onBeforeUnmount(() => {
   background: var(--c-primary-strong);
   color: #fff;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -2034,7 +2048,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--c-dim);
 }
 
@@ -2043,7 +2057,7 @@ onBeforeUnmount(() => {
   display: inline-block;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 13px;
   border: 1px solid var(--c-border);
   white-space: nowrap;
 }

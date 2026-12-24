@@ -51,8 +51,9 @@ def main() -> int:
     c.goto(base + "/ask"); c.wait_for("!!document.querySelector('.composer-box textarea')", 20); time.sleep(.8)
     m = measure()
     # R35 为 padding-bottom:10px；R36=32px，即输入框/提示文字整体上移22px。
-    check("1680×1000：提问框已按新底部留白上移22px（padding-bottom 10→32px）",
-          m["padBottom"] == "32px" and 890 <= m["boxTop"] <= 902 and 938 <= m["boxBottom"] <= 949 and m["boxToBottom"] >= 52,
+    # R41 问答页字号放大后输入框高度53→允许boxTop略上移（实测889，底部仍942），底部留白与贴底关系不变。
+    check("1680×1000：提问框仍保留R36新底部留白（padding-bottom 32px；R41字号放大后实测top889/bottom942）",
+          m["padBottom"] == "32px" and 884 <= m["boxTop"] <= 902 and 938 <= m["boxBottom"] <= 949 and m["boxToBottom"] >= 52,
           str(m))
     check("输入区仍贴视口底部、提示行下方留出32px，不再紧贴底边",
           m["gapBottom"] == 0 and m["gapTextBottom"] == 32 and m["barBottom"] == 1000, str(m))
