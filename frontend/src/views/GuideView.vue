@@ -342,6 +342,31 @@ onBeforeUnmount(() => {
   gap: var(--space-4);
 }
 
+/* R42：只放大指南页右上角两个入口——收录统计胶囊 + 政策知识库链接，其他页面/按钮保持原样。 */
+.guide-page .page-head .tail {
+  gap: var(--space-3);
+}
+.guide-page .page-head .tail .tag,
+.guide-page .page-head .tail .btn {
+  min-height: 42px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.guide-page .page-head .tail .tag {
+  font-size: 14px;
+  border-radius: 999px;
+  color: var(--c-text);
+  background: var(--c-surface);
+}
+.guide-page .page-head .tail .btn {
+  font-size: 15px;
+}
+
 /* ---------- 搜索与分类 ---------- */
 .filter {
   display: flex;

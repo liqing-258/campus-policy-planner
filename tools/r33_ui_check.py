@@ -179,8 +179,9 @@ def main() -> int:
     ask = c.eval("""(() => ({h2:getComputedStyle(document.querySelector('.chat-title h2')).fontSize,
       hello:getComputedStyle(document.querySelector('.hello h3')).fontSize,
       hot:document.querySelector('.h-title')?getComputedStyle(document.querySelector('.h-title')).fontSize:''}))()""")
-    check("智能问答：页面H2=21/欢迎H3=22/最近提问标题15.5px",
-          px(ask["h2"]) == 21 and px(ask["hello"]) == 22 and (not has_hot or px(ask["hot"]) == 15.5), str(ask))
+    # R41 按用户要求仅放大问答页字号：H2 21→24、欢迎H3 22→25、历史标题15.5→17.5。
+    check("智能问答（R41字号放大后）：页面H2=24/欢迎H3=25/最近提问标题17.5px",
+          px(ask["h2"]) == 24 and px(ask["hello"]) == 25 and (not has_hot or px(ask["hot"]) == 17.5), str(ask))
 
     c.goto(base + "/match"); c.wait_for("!!document.querySelector('.sub')", 15); time.sleep(.4)
     match = c.eval("""(() => ({sub:getComputedStyle(document.querySelector('h3.sub')).fontSize,
