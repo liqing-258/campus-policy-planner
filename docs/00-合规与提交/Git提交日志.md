@@ -1,31 +1,31 @@
-# Git 提交日志与演进台账（R42 刷新）
+# Git 提交日志与演进台账（R43 刷新）
 
 > 项目：知校 · 校园政策智能理解与事务规划系统  
 > 对应材料：国赛作品提交「Git 提交日志」  
-> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R42（截至 R42 功能提交 `b9681310d1d37ed3674020c6c2fd8540db72777d`）  
-> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39的长篇旧日志只保留在Git历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`b9681310d1d37ed3674020c6c2fd8540db72777d`，本文记录时仓库累计 **442 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
+> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R43（截至 R43 功能提交 `d5bd83337fcc969972297a25cf573e6649978ecc`）  
+> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39的长篇旧日志只保留在Git历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`d5bd83337fcc969972297a25cf573e6649978ecc`，本文记录时仓库累计 **445 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
 
 ## 1. 赛事要求与本文件的对应
 
 | 编号 | 国赛要求（用户提供截图口径） | 本项目的落实 |
 | --- | --- | --- |
 | R-1 | 托管到 GitHub/Gitee，设为 Public 或提供评审访问权限 | 公开 GitHub 仓库 `https://github.com/liqing-258/campus-policy-planner`；2026-12-24匿名API实测 `HTTP200 / private=false / default_branch=main` |
-| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **442 次提交**、47天跨度、无重写/无手工日期；逐行完整台账见 §4 |
+| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **445 次提交**、47天跨度、无重写/无手工日期；逐行完整台账见 §4 |
 | R-3 | 禁止一次性 `initial commit` 含全部功能 | 首次提交 `b629152`（2026-11-07）仅5个文件：`.gitignore`、`.env.example`、3份规划文档；**0行业务代码/0个app、frontend、tests文件** |
-| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R42里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务重构、R39文档审校、R40回答渐进显示、R41问答字号放大、R42指南入口放大等均可按报告查证 |
+| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R43里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务重构、R39文档审校、R40回答渐进显示、R41问答字号放大、R42指南入口放大、R43画像增强等均可按报告查证 |
 
 ## 2. 当前仓库事实（用命令可复核）
 
 | 指标 | 实测值 | 复核命令示例 |
 | --- | --- | --- |
-| 总提交数（量测点） | **442** | `git rev-list --count b9681310d1` |
-| 作者 | `liqing-258（442/442）` | `git shortlog -sne b9681310d1` |
-| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 49次 | `git log --reverse --format=%ad --date=short` |
-| 合并提交 | 0 | `git rev-list --merges --count b9681310d1` |
-| 已跟踪文件 | 380 | `git ls-files` |
+| 总提交数（量测点） | **445** | `git rev-list --count d5bd83337f` |
+| 作者 | `liqing-258（445/445）` | `git shortlog -sne d5bd83337f` |
+| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 52次 | `git log --reverse --format=%ad --date=short` |
+| 合并提交 | 0 | `git rev-list --merges --count d5bd83337f` |
+| 已跟踪文件 | 383 | `git ls-files` |
 | 首次提交范围 | 5个规划/模板文件、2014行新增；尚无业务源码 | `git show --stat b629152` |
-| 提交类型（按首词） | docs 271、feat 93、fix 35、test 29、chore 13、tools 1 | `git log --format=%s b9681310d1` |
-| 每次改动文件数 | 最小1、中位3、平均3.97、最大72；**407/442次≤6文件** | 逐提交`git show --name-only`统计 |
+| 提交类型（按首词） | docs 273、feat 94、fix 35、test 29、chore 13、tools 1 | `git log --format=%s d5bd83337f` |
+| 每次改动文件数 | 最小1、中位3、平均3.97、最大72；**408/445次≤6文件** | 逐提交`git show --name-only`统计 |
 | 最大批次 | 第426次提交（72文件）：feat(app): unify dropdowns and clean policy disclaimers for R35 | `git show --stat 7abd7f6091` |
 
 > 汇总统计由`git log --numstat`与逐提交`git show --name-only`实算。少量大批次源于政策数据规范化/审核文档批量清理或新轮版本记录，有独立报告与验收；并非首次提交或把全项目一次塞入。项目没有重写历史、没有补造提交日期。
@@ -46,10 +46,11 @@
 | R40 | 回答渐进显示：仅AskView，当前轮成功解答按句/行淡入去模糊，内容即时占位/历史不重播/reduced-motion即显；真实模型本地与exe14/14，后端仍整包非token流式 |
 | R41 | 智能问答字号整体放大：仅AskView scoped样式36处字号+10–14%+共享收藏问答页:deep14px，三档布局与真实模型11/11，R40动画/后端不变 |
 | R42 | 指南入口放大：仅GuideView scoped header统计胶囊/知识库按钮放大42px高/14、15px字/18px内边距；真实浏览器本地与exe10/10，r34/r35通过，R33旧AskView预期同步通过；后端/其他页未改 |
+| R43 | 学生画像增强：7类学生类型→年级上限+切类型夹取，新增政治面貌、是否有挂科与条件式挂科门数；后端Pydantic跨字段校验、规则标签/提示/管理员选项、推荐/分析完整性12项；pytest541全绿、R43浏览器18/18、R35/R28/match_form通过 |
 
 **真实性证据**：核心问题的失败→修复→再验证分别见R24-C（问答）、R24-B（政策效力）、R25（规则编辑/行内引用）、R29（最终版本）、R34/R35（扩充/清理）、R37/R38（计划任务）、R39（文档审计）、R40（回答显现体验）、R41（可读性）。`docs/90-AI协作留痕/`为36条早期Prompt链台账（33篇链文），如实标为整理式原文快照，不伪造截图或平台导出。
 
-## 4. 全量逐次提交台账（442 行）
+## 4. 全量逐次提交台账（445 行）
 
 > 列：序号｜日期｜短哈希｜本提交改动文件数｜提交说明。完整哈希用`git rev-parse <短哈希>`或`git log --format=%H`获取；“改动文件数”由`git show --name-only`去重统计。  
 > 本文件自身的文档提交发生于量测点之后，不在此表内，但仍真实存在于`git log`。
@@ -498,3 +499,6 @@
 | 440 | 2026-12-24 | `258b9cc240` | 3 | docs(r41): refresh git ledger and final technical document |
 | 441 | 2026-12-24 | `584de977e1` | 2 | docs(r41): record typography delivery and GitHub receipts |
 | 442 | 2026-12-24 | `b9681310d1` | 3 | feat(guides): enlarge header status and library buttons for R42 |
+| 443 | 2026-12-24 | `625e7757ab` | 10 | docs(r42): synchronize guide header docs and verified delivery records |
+| 444 | 2026-12-24 | `12f3596008` | 2 | docs(r42): record final delivery and GitHub receipts |
+| 445 | 2026-12-24 | `d5bd83337f` | 18 | feat(profile): tie grade to student type and add political status, failed courses for R43 |
