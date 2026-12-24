@@ -124,8 +124,9 @@ def main() -> int:
     check("年级改为标准白底 select，不再是 input+datalist 深色建议浮层",
           bool(grade) and grade["tag"] == "SELECT" and grade["dataLists"] == 0 and not grade["hasList"],
           str(grade))
-    check("年级下拉首项未填写、候选项 1–8 年级（未选学生类型默认上限8）",
-          bool(grade) and grade["options"] == ["未填写"] + [f"{i} 年级" for i in range(1, 9)],
+    # R43：年级上限完全由学生类型决定；未选类型时不再默认提供1–8。
+    check("年级下拉未选学生类型时只有未填写（R43：先选类型再显示对应年级）",
+          bool(grade) and grade["options"] == ["未填写"],
           str(grade.get("options") if grade else None))
     nums = c.eval("document.querySelectorAll('.profile-grid input[type=\"number\"]').length")
     check("数值框里没有原生 number（上下箭头结构上不存在）", nums == 0, f"{nums} 个")

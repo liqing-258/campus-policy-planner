@@ -72,6 +72,9 @@ FIELD_LABELS = {
     "major": "专业",
     "credits_earned": "已修学分",
     "enrollment_status": "学籍状态",
+    "political_status": "政治面貌",
+    "has_failed_courses": "是否有挂科",
+    "failed_course_count": "挂科门数",
 }
 
 OP_TEXT = {
@@ -93,6 +96,7 @@ VALUE_LABELS: dict[str, dict[str, str]] = {
     "enrollment_status": {
         "enrolled": "在籍在读", "suspended": "休学", "graduated": "已毕业",
     },
+    "has_failed_courses": {"no": "无挂科", "yes": "有挂科"},
 }
 
 

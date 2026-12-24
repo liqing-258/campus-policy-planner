@@ -65,7 +65,7 @@ const savedProfileExists = ref(false)
  * **R8：画像与结论搬进 store。**
  *
  * 原来这四项是本组件的 ref，`<router-view>` 一切走组件就卸载——
- * 用户填满九项、跑出结论、点一下「智能问答」再点回来，全部归零。
+ * 用户填满画像、跑出结论、点一下「智能问答」再点回来，全部归零。
  * 现在 documentId / targetGroup / profile / result 都在 `stores/match.ts`，
  * 落 sessionStorage（画像含绩点与家庭经济困难认定，不放 localStorage）。
  *
@@ -109,6 +109,10 @@ type Field = {
   options?: { value: string; label: string }[]
   /** R18：画像分组——按业务含义归类，表单不再平铺九格 */
   group?: string
+  /** R43：仅当另一字段取指定值时展示（如仅“有挂科”显示挂科门数） */
+  showWhen?: { key: string; value: string }
+  /** R43：门数等字段只允许整数（不允许1.5） */
+  integer?: boolean
 }
 
 /**
@@ -143,8 +147,8 @@ const fields: Field[] = [
   {
     key: 'grade',
     label: '年级',
-    // R35：与“学籍状态”等枚举字段统一使用标准 select；候选项随学生类型上限变化
-    // （专科 1–3 / 本科 1–4 / 其余 1–8）
+    // R35：与“学籍状态”等枚举字段统一使用标准 select；R43 候选项随学生类型上限变化
+    // （专科/硕士/非全日制 1–3、本科/博士/交换生/旁听生 1–4；未选类型不显示数字项）
     hint: '',
     type: 'number',
     group: 'enrollment',
@@ -153,6 +157,28 @@ const fields: Field[] = [
   },
   { key: 'gpa', label: '平均学分绩点', hint: '0–5，如 3.2', type: 'number', group: 'academic', min: 0, max: 5 },
   {
+    key: 'has_failed_courses',
+    label: '是否有挂科',
+    hint: '',
+    type: 'select',
+    group: 'academic',
+    options: [
+      { value: 'no', label: '无' },
+      { value: 'yes', label: '有' },
+    ],
+  },
+  {
+    key: 'failed_course_count',
+    label: '挂科门数',
+    hint: '1–50，如 1',
+    type: 'number',
+    group: 'academic',
+    min: 1,
+    max: 50,
+    integer: true,
+    showWhen: { key: 'has_failed_courses', value: 'yes' },
+  },
+  {
     key: 'rank_percent',
     label: '专业排名百分比',
     hint: '0–100',
@@ -160,6 +186,19 @@ const fields: Field[] = [
     group: 'ranking',
     min: 0,
     max: 100,
+  },
+  {
+    key: 'political_status',
+    label: '政治面貌',
+    hint: '',
+    type: 'select',
+    group: 'other',
+    options: [
+      { value: '中共党员', label: '中共党员' },
+      { value: '中共预备党员', label: '中共预备党员' },
+      { value: '共青团员', label: '共青团员' },
+      { value: '群众', label: '群众' },
+    ],
   },
   {
     key: 'poverty_certified',
@@ -223,6 +262,11 @@ const fieldsByGroup = computed(() =>
   })).filter((g) => g.fields.length > 0),
 )
 
+/** R43：条件字段（仅“有挂科”时展示“挂科门数”）。 */
+function isFieldVisible(f: Field): boolean {
+  return !f.showWhen || profile[f.showWhen.key] === f.showWhen.value
+}
+
 /** 已填写字段数（非空字符串才算填了），用于"还差哪些"的进度提示。 */
 const filledCount = computed(() =>
   fields.filter((f) => String(profile[f.key] ?? '').trim() !== '').length,
@@ -254,8 +298,8 @@ async function loadDocuments() {
 }
 
 /**
- * 字段的**实际**边界。年级的上限不是常量，它由学生类型决定
- * （专科 1–3、本科 1–4、其余 1–8），所以不能像其他字段那样写在 `fields` 里。
+ * 字段的**实际**边界。年级的上限不是常量，它由学生类型决定（R43全类型映射），
+ * 所以不能像其他字段那样写在 `fields` 里。
  */
 function boundsOf(f: Field): { min?: number; max?: number } {
   if (f.key === 'grade') return { min: GRADE_MIN, max: match.gradeMax }
@@ -319,6 +363,7 @@ function normalizeNumber(f: Field) {
   if (!Number.isFinite(value)) return
   if (f.key === 'grade') {
     // 夹取并取整：`2.9` 是输入过程中的中间态，落定后按最近的整数算
+    if (match.gradeMax <= 0) { profile.grade = ''; return }
     const rounded = Math.round(value)
     profile.grade = String(Math.min(Math.max(rounded, GRADE_MIN), match.gradeMax))
     return
@@ -334,6 +379,11 @@ function normalizeNumber(f: Field) {
  * 用户改的是"我是什么类型"，那就该由系统把随之失效的年级一起修正。
  */
 watch(() => profile.student_type, () => {
+  // R43：还没有选学生类型时不能保留一个无对应范围的年级。
+  if (!profile.student_type || match.gradeMax <= 0) {
+    if (profile.grade) profile.grade = ''
+    return
+  }
   if (!profile.grade.trim()) return
   const value = Number(profile.grade)
   if (!Number.isFinite(value)) {
@@ -344,15 +394,34 @@ watch(() => profile.student_type, () => {
   if (String(bounded) !== profile.grade) profile.grade = String(bounded)
 }, { immediate: true })
 
+/**
+ * R43：是否有挂科与门数联动。
+ * 选“无”→后台口径0、输入隐藏并自动算已填；选“有”→清空旧0，显示1–50门数输入；
+ * 清空挂科选择时门数一起清空。旧缓存若只有合法门数而没有选择，等待用户明确选择，不猜。
+ */
+watch(() => profile.has_failed_courses, (value) => {
+  if (value === 'no') {
+    profile.failed_course_count = '0'
+  } else if (value === 'yes') {
+    const n = Number(profile.failed_course_count)
+    if (!Number.isInteger(n) || n < 1 || n > 50) profile.failed_course_count = ''
+  } else if (profile.failed_course_count) {
+    profile.failed_course_count = ''
+  }
+}, { immediate: true })
+
 /** 越界或非法的字段：列出来并禁用提交，而不是静默纠正成边界值 */
 const invalidFields = computed(() =>
   fields
     .filter((f) => {
       if (f.type !== 'number') return false
+      if (!isFieldVisible(f)) return false
       const raw = textOf(f.key).trim()
-      if (!raw) return false
+      // R43：条件字段一旦显示就是必填（例如“有挂科”却未填门数）。
+      if (!raw) return Boolean(f.showWhen)
       const value = Number(raw)
       if (!Number.isFinite(value)) return true
+      if (f.integer && !Number.isInteger(value)) return true
       const { min, max } = boundsOf(f)
       if (min !== undefined && value < min) return true
       if (max !== undefined && value > max) return true
@@ -370,6 +439,7 @@ function buildProfile(): Record<string, unknown> {
       const value = Number(raw)
       // 模板层已经挡了常见输入，这里再兜一次：粘贴、自动填充都能绕过模板
       if (!Number.isFinite(value)) continue
+      if (f.integer && !Number.isInteger(value)) continue
       const { min, max } = boundsOf(f)
       if (min !== undefined && value < min) continue
       if (max !== undefined && value > max) continue
@@ -401,6 +471,10 @@ async function loadSavedProfile(showMessage = false, apply = true) {
 async function saveProfileNow() {
   profileErr.value = ''
   profileMsg.value = ''
+  if (invalidFields.value.length) {
+    profileErr.value = `以下字段需要改正后再保存：${invalidFields.value.join('、')}`
+    return
+  }
   const payload = buildProfile()
   if (!Object.keys(payload).length) {
     profileErr.value = '尚未填写任何信息，无法保存'
@@ -708,7 +782,7 @@ watch(
         <span v-if="profileMsg" class="ok-line tiny">{{ profileMsg }}</span>
         <span v-if="profileErr" class="err-line tiny">{{ profileErr }}</span>
       </div>
-      <!-- R18：填写进度——一眼看出还差哪几项，而不是扫完九格才意识到漏了 -->
+        <!-- R18：填写进度——一眼看出还差哪几项；R43为全部12项（条件门数隐藏时选无=0也计入） -->
       <div class="fill-hint">
         <span class="fill-track">
           <span class="fill-fill" :style="{ width: `${Math.round((filledCount / fields.length) * 100)}%` }" />
@@ -720,7 +794,7 @@ watch(
       <div v-for="g in fieldsByGroup" :key="g.id" class="field-group">
         <h4 class="group-label">{{ g.label }}</h4>
         <div class="profile-grid">
-          <label v-for="f in g.fields" :key="f.key" class="field">
+          <label v-for="f in g.fields" v-show="isFieldVisible(f)" :key="f.key" class="field">
           <span>{{ f.label }}</span>
           <select v-if="f.options" v-model="profile[f.key]" class="select">
             <option value="">未填写</option>
@@ -736,7 +810,7 @@ watch(
             v-else-if="f.type === 'number'"
             :value="profile[f.key]"
             type="text"
-            inputmode="decimal"
+            :inputmode="f.integer ? 'numeric' : 'decimal'"
             autocomplete="off"
             :placeholder="hintOf(f)"
             :aria-invalid="invalidFields.includes(f.label)"
@@ -749,8 +823,8 @@ watch(
         </div>
       </div>
 
-      <p v-if="invalidFields.length" class="invalid-line">
-        以下字段超出允许范围，请改正后再匹配：{{ invalidFields.join('、') }}。
+        <p v-if="invalidFields.length" class="invalid-line">
+          以下字段超出允许范围或必填条件未满足，请改正后再匹配：{{ invalidFields.join('、') }}。
       </p>
 
       <div class="actions">

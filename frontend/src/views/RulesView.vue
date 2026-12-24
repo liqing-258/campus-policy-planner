@@ -57,6 +57,9 @@ const RULE_FIELD_OPTIONS = [
   ['major', '专业'],
   ['credits_earned', '已修学分'],
   ['enrollment_status', '学籍状态'],
+  ['political_status', '政治面貌'],
+  ['has_failed_courses', '是否有挂科'],
+  ['failed_course_count', '挂科门数'],
 ] as const
 const RULE_FIELD_LABEL: Record<string, string> = Object.fromEntries(RULE_FIELD_OPTIONS)
 const RULE_OPERATOR_OPTIONS = [

@@ -6,7 +6,7 @@ import type { MatchData } from '../api/client'
  *
  * **它解决的是"切页丢画像"**：MatchView 卸载时 `documentId / profile / result`
  * 三个 ref 一起消失。用户填完一整屏（学生类型、年级、绩点、排名、困难认定、
- * 处分记录、专业、学分、学籍状态）——九项，然后点一下「智能问答」又点回来，
+ * 处分记录、专业、学分、学籍状态等；R43新增政治面貌/挂科信息）——然后点一下「智能问答」又点回来，
  * 全部变回"未填写"，连已经跑出来的匹配结论也没了。数据从来没离开过浏览器，
  * 丢的只是组件实例。
  *
@@ -20,7 +20,7 @@ import type { MatchData } from '../api/client'
  *    没有"每追加一条就 stringify 整个会话"那种放大效应。
  *    而防抖引入的窗口期正好覆盖"用户输完最后一个字、立刻点侧栏切页"这个动作。
  * 3. **`result` 也存**：只存输入不存结论的话，用户回来看到的是
- *    "九项都填着、结论区空着"，还得再点一次「开始匹配」——
+ *    "画像都填着、结论区空着"，还得再点一次「开始匹配」——
  *    可匹配是确定性的（不调模型），同样的输入必然同样的输出，
  *    让他再点一次只是重复劳动。结论本身带 `session_id`，
  *    「生成计划草稿」仍然能用。
@@ -43,24 +43,32 @@ export function emptyProfile(): Record<string, string> {
     major: '',
     credits_earned: '',
     enrollment_status: '',
+    // R43：政治面貌、是否有挂科（no/yes）、挂科门数（无=0，有=1–50）
+    political_status: '',
+    has_failed_courses: '',
+    failed_course_count: '',
   }
 }
 
 /**
  * 年级的合法上限由学生类型决定。
  *
- * **只对用户明确指定的两类设限**：专科 1–3、本科 1–4。
- * 其余类型（硕士/博士/非全日制/交换生/旁听生）仍保持 1–8——
- * 不是忘了，是这几类没有给出口径，凭猜写一个上限等于替用户定义学制。
- * 等口径明确再加一行即可。
+ * R43：全部学生类型都有明确上限（专科/全日制硕士/非全日制研究生 1–3，
+ * 本科/博士/交换生/旁听生 1–4）。未选类型时不展示任何数字年级选项，
+ * 避免把"还没说是谁"误当成可填1–8年级。
  */
 export const GRADE_MAX_BY_TYPE: Record<string, number> = {
   全日制在校专科生: 3,
   全日制在校本科生: 4,
+  全日制在校硕士研究生: 3,
+  全日制在校博士研究生: 4,
+  非全日制研究生: 3,
+  交换生: 4,
+  旁听生: 4,
 }
 
-/** 未选学生类型（或类型不在上表里）时的年级上限 */
-export const GRADE_MAX_DEFAULT = 8
+/** 未选学生类型（或历史未知类型）时不提供数字选项，先选类型。 */
+export const GRADE_MAX_DEFAULT = 0
 export const GRADE_MIN = 1
 
 interface MatchState {
@@ -95,10 +103,10 @@ export const useMatchStore = defineStore('match', {
   }),
 
   getters: {
-    /** 当前学生类型对应的年级上限；未选类型时给默认值 8 */
+    /** 当前学生类型对应的年级上限；未选类型时为0（gradeOptions为空） */
     gradeMax: (state): number =>
       GRADE_MAX_BY_TYPE[state.profile.student_type] ?? GRADE_MAX_DEFAULT,
-    /** 年级下拉的候选项：1..上限。用户也可以不选、直接输 */
+    /** 年级下拉的候选项：仅 1..当前类型上限；未选类型只有“未填写” */
     gradeOptions(): number[] {
       return Array.from({ length: this.gradeMax }, (_, i) => i + 1)
     },
@@ -178,7 +186,7 @@ export const useMatchStore = defineStore('match', {
       this.confirmedId = ''
     },
 
-    /** 只清结论区不算"重置"，用户要的是把九项输入也清掉 */
+    /** 只清结论区不算"重置"，用户要的是把全部画像输入也清掉 */
     clearAll() {
       this.documentId = ''
       this.targetGroup = ''

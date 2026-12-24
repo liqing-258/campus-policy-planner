@@ -155,14 +155,15 @@ def main() -> int:
       const g=f('年级'), e=f('学籍状态'); const cs=(el)=>{const s=getComputedStyle(el);return {tag:el.tagName,class:el.className,height:s.height,bg:s.backgroundColor,border:s.borderColor,radius:s.borderRadius,font:s.fontSize}};
       return {grade:g?{...cs(g),options:[...g.options].map(o=>o.textContent.trim()),list:g.getAttribute('list'),size:g.size,multiple:g.multiple}:null,
         status:e?cs(e):null,datalists:document.querySelectorAll('datalist,input[list]').length,allSelectClass:[...document.querySelectorAll('.profile-grid select')].map(x=>x.className)};})()""")
-    check("年级改为原生白底标准 select，选项且未选类型为未填写+1–8年级",
-          bool(m0["grade"]) and m0["grade"]["tag"] == "SELECT" and m0["grade"]["options"] == ["未填写"] + [f"{i} 年级" for i in range(1, 9)]
+    check("年级为标准 select；R43后未选学生类型时只有未填写（不再默认展示1–8）",
+          bool(m0["grade"]) and m0["grade"]["tag"] == "SELECT" and m0["grade"]["options"] == ["未填写"]
           and m0["grade"]["list"] is None and m0["grade"]["size"] == 0 and not m0["grade"]["multiple"],
           str(m0["grade"]))
     same_style = bool(m0["grade"] and m0["status"]) and all(m0["grade"][k] == m0["status"].get(k) for k in ("height", "bg", "border", "radius", "font"))
     check("年级下拉与学籍状态下拉的样式完全一致（高/底色/边框/圆角/字号）", same_style, str({"grade": {k: m0["grade"].get(k) for k in ("height", "bg", "border", "radius", "font")} if m0["grade"] else None, "status": m0["status"]}))
-    check("匹配画像区全部5个下拉都是同一个标准 .select 控件（无其它下拉实现）",
-          m0["datalists"] == 0 and len(m0["allSelectClass"]) == 5 and all(x == "select" for x in m0["allSelectClass"]), str(m0["allSelectClass"]))
+    # R43：新增 是否有挂科 / 政治面貌 两个标准下拉（7 = 原5 + 新2；门数输入框条件显示）。
+    check("匹配画像区全部7个下拉都是同一个标准 .select 控件（R43新增2个；无其它下拉实现）",
+          m0["datalists"] == 0 and len(m0["allSelectClass"]) == 7 and all(x == "select" for x in m0["allSelectClass"]), str(m0["allSelectClass"]))
     c.eval("""(() => {const el=[...document.querySelectorAll('.profile-grid .field')].find(x=>x.querySelector('span')?.textContent.trim()==='学生类型').querySelector('select'); el.value='全日制在校本科生'; el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()""")
     time.sleep(.3)
     g4 = c.eval("""(() => {let el=[...document.querySelectorAll('.profile-grid .field')].find(x=>x.querySelector('span')?.textContent.trim()==='年级').querySelector('select'); return [...el.options].map(o=>o.textContent.trim());})()""")

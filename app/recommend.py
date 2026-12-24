@@ -347,7 +347,8 @@ def _profile_of(raw: str | None) -> dict:
 
 
 def _filled(field: str, profile: dict) -> bool:
-    return str(profile.get(field) or "").strip() not in ("", "None")
+    # R43：挂科门数0是已填写的“无挂科”，只有None/空字符串才算缺。
+    return profile.get(field) is not None and str(profile.get(field)).strip() not in ("", "None")
 
 
 def _profile_view(session: MatchSession | None, docs_by_id: dict) -> dict:

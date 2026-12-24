@@ -293,7 +293,7 @@ const kpis = computed<Kpi[]>(() => {
       label: '平均完整度',
       value: completenessText.value,
       unit: '',
-      desc: '九个画像字段的已填比例',
+    desc: '全部画像字段（12项）的已填比例',
       icon: KPI_ICONS.gauge,
       tone: 'amber',
     },

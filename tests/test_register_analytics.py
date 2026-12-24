@@ -192,6 +192,8 @@ def _seed_session(app, *, student_type="全日制在校本科生", grade="2", gp
                 "rank_percent": "10", "major": "物联网工程",
                 "credits_earned": "90", "enrollment_status": "enrolled",
                 "poverty_certified": "yes", "disciplinary_record": "none",
+                # R43新增：政治面貌、是否有挂科、挂科门数（R38后画像完整度口径12字段）
+                "political_status": "共青团员", "has_failed_courses": "no", "failed_course_count": 0,
             }, ensure_ascii=False),
             rule_snapshot_json="[]",
             sum_met=met, sum_not_met=not_met, sum_unknown=unknown,
@@ -208,7 +210,7 @@ def test_portraits_counts_and_rate(client, admin_headers, app):
     assert summary["judged"] == 4
     assert summary["met_rate"] == 0.75
     assert summary["unknown_rate"] == 0.0
-    # 九个画像字段全填 → 完整度 1.0
+    # R43后十二个画像字段全填 → 完整度 1.0
     assert summary["avg_completeness"] == 1.0
     item = data["items"][0]
     assert item["student"] == "演示学生"

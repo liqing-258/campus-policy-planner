@@ -96,12 +96,13 @@ SYSTEM_PROMPT = """你是高校学生事务政策的结构化抽取器。
 
 可用的 field_key（**只能**用这些，其它一律不要抽）：
 student_type, grade, gpa, rank_percent, disciplinary_record,
-poverty_certified, major, credits_earned, enrollment_status
+poverty_certified, major, credits_earned, enrollment_status,
+political_status, has_failed_courses, failed_course_count
 
 expected_value 的取值约定（**必须落在取值域内**，否则这条规则判定时会对不上，白抽）：
 - student_type: 全日制在校本科生 | 全日制在校专科生 | 全日制在校硕士研究生 |
   全日制在校博士研究生 | 非全日制研究生 | 交换生 | 旁听生
-- grade: 整数 1–8（专科 1–3，本科 1–4）
+- grade: 整数（专科 1–3，本科 1–4，全日制硕士研究生 1–3，博士 1–4；按学生类型对应）
 - gpa: 0–5 的数值
 - rank_percent: 0–100 的数值（越小越靠前）
 - poverty_certified: yes（已认定） | no（未认定）
@@ -109,6 +110,9 @@ expected_value 的取值约定（**必须落在取值域内**，否则这条规�
 - enrollment_status: enrolled（在籍在读） | suspended（休学） | graduated（已毕业）
 - credits_earned: 0–300 的整数
 - major: 专业名称原文
+- political_status: 中共党员 | 中共预备党员 | 共青团员 | 群众
+- has_failed_courses: no（无挂科） | yes（有挂科）
+- failed_course_count: 0–50 的整数（0=无挂科，1–50=挂科门数）；原文要求“无不及格课程”时用 has_failed_courses equals no；明确写“不及格不超过N门”时可用 failed_course_count lte N
 
 如果原文的表述**塞不进**上面的取值域（例如"纳入国家普通本科招生计划录取的应届毕业生"
 "表现突出、综合评定优秀"），就把 operator 填 manual_review、expected_value 留 null，

@@ -16,7 +16,7 @@
 | 指标 | 算法 | 为什么是它 |
 | --- | --- | --- |
 | 平均符合率 | Σ符合 ÷ Σ(符合+不符合+无法判定) | 三者都算分母：无法判定也是"评估过的一条" |
-| 画像完整度 | 已填字段数 ÷ 9（九个画像字段） | 只认非空；"任意"这类选项算已填 |
+| 画像完整度 | 已填字段数 ÷ 12（R43后十二个画像字段；0是“无挂科”的有效值） | 只认非空；"任意"这类选项算已填 |
 | 疑问条数 | `messages` 中 role=user 的行数 | 一条提问一行，追问也各自算一条 |
 
 ## 时区
@@ -38,6 +38,7 @@ from flask import Blueprint
 from app.auth import admin_required
 from app.contract import ok
 from app.models import Conversation, Document, MatchSession, Message, User, db, utcnow
+from shared.enums import PROFILE_FIELDS
 
 bp = Blueprint("analytics", __name__)
 
@@ -46,12 +47,6 @@ bp = Blueprint("analytics", __name__)
 MAX_ROWS = 2000
 
 LOCAL_UTC_OFFSET = 8
-
-# 画像九个字段。顺序与 MatchView 的字段顺序一致，前端表格按这个顺序取。
-PROFILE_FIELDS = (
-    "student_type", "grade", "gpa", "rank_percent", "major",
-    "credits_earned", "enrollment_status", "poverty_certified", "disciplinary_record",
-)
 
 # 提问主题词表。**刻意写成规则而不是让模型分类**：管理看板要的是"同一批数据
 # 每次刷新给同样的图"，模型分类做不到这点，而且几十条问题不值得多花一次调用。
@@ -101,7 +96,9 @@ def _profile_of(raw: str | None) -> dict:
 
 
 def _filled(profile: dict) -> int:
-    return sum(1 for key in PROFILE_FIELDS if str(profile.get(key) or "").strip() not in ("", "None"))
+    # R43：failed_course_count 的“无挂科=0”是有效已填值，不能用 `or ""` 把0当空。
+    return sum(1 for key in PROFILE_FIELDS
+               if profile.get(key) is not None and str(profile.get(key)).strip() not in ("", "None"))
 
 
 def _label(value: object, fallback: str = "未填写") -> str:

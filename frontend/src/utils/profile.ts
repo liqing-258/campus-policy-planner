@@ -11,9 +11,12 @@ export const PROFILE_KEYS = [
   'major',
   'credits_earned',
   'enrollment_status',
+  'political_status',
+  'has_failed_courses',
+  'failed_course_count',
 ] as const
 
-const NUMBER_KEYS = new Set(['grade', 'gpa', 'rank_percent', 'credits_earned'])
+const NUMBER_KEYS = new Set(['grade', 'gpa', 'rank_percent', 'credits_earned', 'failed_course_count'])
 
 export function emptyProfileForm(): Record<string, string> {
   return Object.fromEntries(PROFILE_KEYS.map((k) => [k, '']))

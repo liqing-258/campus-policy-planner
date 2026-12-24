@@ -249,7 +249,7 @@ def test_no_profile_still_returns_catalog_with_unknown(app, client, library):
     """没有画像时**不返回空列表**：政策本身是真实存在的，缺的是判断依据。
 
     需求 4.3 允许"信息不完整时也推荐"，但必须说清缺什么——所以每张卡片都是
-    暂无法判断，且 `missing_labels` 列出九项。
+    暂无法判断，且 `missing_labels` 列出当前画像口径的缺失字段（R43后12项）。
     """
     headers = _login(client)
     data = _get(client, headers)

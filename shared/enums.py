@@ -278,7 +278,25 @@ UNDATED_REASON_LABELS = {
 PROFILE_FIELDS = (
     "student_type", "grade", "gpa", "rank_percent", "disciplinary_record",
     "poverty_certified", "major", "credits_earned", "enrollment_status",
+    # R43：画像增强（仍存 student_profiles.profile_json / match_sessions.profile_json，无新表）
+    "political_status", "has_failed_courses", "failed_course_count",
 )
+
+# R43：学生类型决定可选年级上限。键使用 MatchView 学生类型下拉的精确取值；
+# 未选类型/历史旧枚举不在表内（前端未选不展示数字选项，后端仅做基础1–8校验）。
+GRADE_MAX_BY_STUDENT_TYPE = {
+    "全日制在校专科生": 3,
+    "全日制在校本科生": 4,
+    "全日制在校硕士研究生": 3,
+    "全日制在校博士研究生": 4,
+    "非全日制研究生": 3,
+    "交换生": 4,
+    "旁听生": 4,
+}
+PROFILE_POLITICAL_STATUSES = ("中共党员", "中共预备党员", "共青团员", "群众")
+PROFILE_FAILED_CHOICES = ("no", "yes")
+FAILED_COURSE_COUNT_MIN = 1
+FAILED_COURSE_COUNT_MAX = 50
 
 # 规则抽取里允许出现的 field_key（与上面同一白名单，单独命名便于阅读）
 RULE_FIELD_KEYS = PROFILE_FIELDS

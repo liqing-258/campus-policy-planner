@@ -197,6 +197,10 @@ export interface ProfilePayload {
   major?: string | null
   credits_earned?: number | null
   enrollment_status?: string | null
+  /** R43 画像增强 */
+  political_status?: string | null
+  has_failed_courses?: 'yes' | 'no' | string | null
+  failed_course_count?: number | null
 }
 
 export interface SavedProfile {

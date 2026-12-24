@@ -365,6 +365,50 @@ class Profile(StrictModel):
     major: str | None = Field(default=None, max_length=128)
     credits_earned: int | None = Field(default=None, ge=0, le=500)
     enrollment_status: str | None = Field(default=None, max_length=32)
+    # R43：政治面貌、是否有挂科、条件式挂科门数（无=0，有=1–50）
+    political_status: str | None = Field(default=None, max_length=16)
+    has_failed_courses: str | None = Field(default=None, max_length=8)
+    failed_course_count: int | None = Field(default=None, ge=0, le=50)
+
+    @field_validator("political_status")
+    @classmethod
+    def _profile_political_status(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        from shared.enums import PROFILE_POLITICAL_STATUSES
+        if value not in PROFILE_POLITICAL_STATUSES:
+            raise ValueError("政治面貌只能是：中共党员、中共预备党员、共青团员、群众")
+        return value
+
+    @field_validator("has_failed_courses")
+    @classmethod
+    def _profile_failed_choice(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        from shared.enums import PROFILE_FAILED_CHOICES
+        if value not in PROFILE_FAILED_CHOICES:
+            raise ValueError("是否有挂科只能是：无（no）、有（yes）")
+        return value
+
+    @model_validator(mode="after")
+    def _profile_cross_field_rules(self):
+        from shared.enums import GRADE_MAX_BY_STUDENT_TYPE
+        limit = GRADE_MAX_BY_STUDENT_TYPE.get(self.student_type or "")
+        if limit is not None and self.grade is not None and self.grade > limit:
+            raise ValueError(f"{self.student_type}的年级只能是 1–{limit}")
+        if self.has_failed_courses == "no":
+            if self.failed_course_count not in (None, 0):
+                raise ValueError("无挂科时挂科门数应为0")
+            self.failed_course_count = 0
+        elif self.has_failed_courses == "yes":
+            if self.failed_course_count is None or not 1 <= self.failed_course_count <= 50:
+                raise ValueError("有挂科时请填写挂科门数（1–50的整数）")
+        else:
+            # 未选择是否有挂科：门数不适用，0归一为未填写，非零/门数单独提交拒绝
+            if self.failed_course_count not in (None, 0):
+                raise ValueError("请先选择是否有挂科，再填写挂科门数")
+            self.failed_course_count = None
+        return self
 
 
 class StudentRecordInput(StrictModel):
