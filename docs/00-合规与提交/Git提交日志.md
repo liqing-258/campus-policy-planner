@@ -1,31 +1,31 @@
-# Git 提交日志与演进台账（R40 刷新）
+# Git 提交日志与演进台账（R41 刷新）
 
 > 项目：知校 · 校园政策智能理解与事务规划系统  
 > 对应材料：国赛作品提交「Git 提交日志」  
-> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R40（截至 R40 功能提交 `e93292bc75dc8eacc7a983b7bc8ebdeab1898378`）  
-> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39 的长篇旧日志只保留在 Git 历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`e93292bc75dc8eacc7a983b7bc8ebdeab1898378`，本文记录时仓库累计 **436 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
+> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R41（截至 R41 功能提交 `041f1dc2ae1989fff340884bdcb81d485caab20a`）  
+> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39的长篇旧日志只保留在Git历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`041f1dc2ae1989fff340884bdcb81d485caab20a`，本文记录时仓库累计 **439 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
 
 ## 1. 赛事要求与本文件的对应
 
 | 编号 | 国赛要求（用户提供截图口径） | 本项目的落实 |
 | --- | --- | --- |
-| R-1 | 托管到 GitHub/Gitee，设为 Public 或提供评审访问权限 | 公开 GitHub 仓库 `https://github.com/liqing-258/campus-policy-planner`；2026-12-24 匿名 API 实测 `HTTP 200 / private=false / default_branch=main` |
-| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **436 次提交**、47 天跨度、无重写/无手工日期；逐行完整台账见 §4 |
+| R-1 | 托管到 GitHub/Gitee，设为 Public 或提供评审访问权限 | 公开 GitHub 仓库 `https://github.com/liqing-258/campus-policy-planner`；2026-12-24匿名API实测 `HTTP200 / private=false / default_branch=main` |
+| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **439 次提交**、47天跨度、无重写/无手工日期；逐行完整台账见 §4 |
 | R-3 | 禁止一次性 `initial commit` 含全部功能 | 首次提交 `b629152`（2026-11-07）仅5个文件：`.gitignore`、`.env.example`、3份规划文档；**0行业务代码/0个app、frontend、tests文件** |
-| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R40里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务重构、R39文档审校、R40回答渐进显示等均可按报告查证 |
+| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R41里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务重构、R39文档审校、R40回答渐进显示、R41问答字号放大等均可按报告查证 |
 
 ## 2. 当前仓库事实（用命令可复核）
 
 | 指标 | 实测值 | 复核命令示例 |
 | --- | --- | --- |
-| 总提交数（量测点） | **436** | `git rev-list --count e93292bc75` |
-| 作者 | `liqing-258（436/436）` | `git shortlog -sne e93292bc75` |
-| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 43次 | `git log --reverse --format=%ad --date=short` |
-| 合并提交 | 0 | `git rev-list --merges --count e93292bc75` |
-| 已跟踪文件 | 377 | `git ls-files` |
+| 总提交数（量测点） | **439** | `git rev-list --count 041f1dc2ae` |
+| 作者 | `liqing-258（439/439）` | `git shortlog -sne 041f1dc2ae` |
+| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 46次 | `git log --reverse --format=%ad --date=short` |
+| 合并提交 | 0 | `git rev-list --merges --count 041f1dc2ae` |
+| 已跟踪文件 | 379 | `git ls-files` |
 | 首次提交范围 | 5个规划/模板文件、2014行新增；尚无业务源码 | `git show --stat b629152` |
-| 提交类型（按首词） | docs 267、feat 91、fix 35、test 29、chore 13、tools 1 | `git log --format=%s e93292bc75` |
-| 每次改动文件数 | 最小1、中位3、平均3.95、最大72；**403/436次≤6文件** | 逐提交`git show --name-only`统计 |
+| 提交类型（按首词） | docs 269、feat 92、fix 35、test 29、chore 13、tools 1 | `git log --format=%s 041f1dc2ae` |
+| 每次改动文件数 | 最小1、中位3、平均3.97、最大72；**404/439次≤6文件** | 逐提交`git show --name-only`统计 |
 | 最大批次 | 第426次提交（72文件）：feat(app): unify dropdowns and clean policy disclaimers for R35 | `git show --stat 7abd7f6091` |
 
 > 汇总统计由`git log --numstat`与逐提交`git show --name-only`实算。少量大批次源于政策数据规范化/审核文档批量清理或新轮版本记录，有独立报告与验收；并非首次提交或把全项目一次塞入。项目没有重写历史、没有补造提交日期。
@@ -44,10 +44,11 @@
 | R38 | 按四图修订：删两处提示、放大按钮、起止可空+设置时间、为36条实际任务补齐时间；保留用户编辑与已有时间 |
 | R39 | 国赛评审要求对照审查：重写12页技术文档/5页作品介绍/评分证据索引，刷新Git日志与材料台账；清理构建测试中间产物（产品代码未改） |
 | R40 | 回答渐进显示：仅AskView，当前轮成功解答按句/行淡入去模糊，内容即时占位/历史不重播/reduced-motion即显；真实模型本地与exe14/14，后端仍整包非token流式 |
+| R41 | 智能问答字号整体放大：仅AskView scoped样式36处字号+10–14%+共享收藏问答页:deep14px，三档布局与真实模型11/11，R40动画/后端不变 |
 
-**真实性证据**：核心问题的失败→修复→再验证分别见R24-C（问答）、R24-B（政策效力）、R25（规则编辑/行内引用）、R29（最终版本）、R34/R35（扩充/清理）、R37/R38（计划任务）、R39（文档审计）、R40（回答显现体验）。`docs/90-AI协作留痕/`为36条早期Prompt链台账（33篇链文），如实标为整理式原文快照，不伪造截图或平台导出。
+**真实性证据**：核心问题的失败→修复→再验证分别见R24-C（问答）、R24-B（政策效力）、R25（规则编辑/行内引用）、R29（最终版本）、R34/R35（扩充/清理）、R37/R38（计划任务）、R39（文档审计）、R40（回答显现体验）、R41（可读性）。`docs/90-AI协作留痕/`为36条早期Prompt链台账（33篇链文），如实标为整理式原文快照，不伪造截图或平台导出。
 
-## 4. 全量逐次提交台账（436 行）
+## 4. 全量逐次提交台账（439 行）
 
 > 列：序号｜日期｜短哈希｜本提交改动文件数｜提交说明。完整哈希用`git rev-parse <短哈希>`或`git log --format=%H`获取；“改动文件数”由`git show --name-only`去重统计。  
 > 本文件自身的文档提交发生于量测点之后，不在此表内，但仍真实存在于`git log`。
@@ -490,3 +491,6 @@
 | 434 | 2026-12-24 | `3d03cdeeb1` | 16 | docs(r39): audit national requirements and rewrite final competition documents |
 | 435 | 2026-12-24 | `6b9e24ca48` | 1 | docs(r39): record audit delivery receipt |
 | 436 | 2026-12-24 | `e93292bc75` | 11 | feat(ask): progressively reveal grounded answers for R40 |
+| 437 | 2026-12-24 | `2657784413` | 7 | docs(r40): synchronize final competition documents with answer reveal |
+| 438 | 2026-12-24 | `58f5464bdf` | 2 | docs(r40): record delivery and GitHub receipts |
+| 439 | 2026-12-24 | `041f1dc2ae` | 12 | feat(ask): enlarge question-answering typography for R41 |
