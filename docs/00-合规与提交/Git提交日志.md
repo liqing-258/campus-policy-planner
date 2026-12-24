@@ -1,34 +1,34 @@
-# Git 提交日志与演进台账（R43 刷新）
+# Git 提交日志与演进台账（R44 最终交付版）
 
 > 项目：知校 · 校园政策智能理解与事务规划系统  
 > 对应材料：国赛作品提交「Git 提交日志」  
-> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R43（截至 R43 功能提交 `d5bd83337fcc969972297a25cf573e6649978ecc`）  
-> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39的长篇旧日志只保留在Git历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`d5bd83337fcc969972297a25cf573e6649978ecc`，本文记录时仓库累计 **445 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
+> 核验日期：2026-12-24｜覆盖历史：M0–M7 + R1–R44（截至 R44 最终文档提交 `2000c875279135df871ee344aafd7d9383409f5b`）  
+> **本文由当前 Git 仓库实际输出重新生成，非手工编造。** R39的长篇旧日志只保留在Git历史（`515e49f`）中；当前有效性以本文件与实时 `git log` 为准。量测点：`2000c875279135df871ee344aafd7d9383409f5b`，本文记录时仓库累计 **448 次提交**。随后补记回执的文档提交会增加总数；是否完整以 `git log` 实查，不据此修改旧提交。
 
 ## 1. 赛事要求与本文件的对应
 
 | 编号 | 国赛要求（用户提供截图口径） | 本项目的落实 |
 | --- | --- | --- |
 | R-1 | 托管到 GitHub/Gitee，设为 Public 或提供评审访问权限 | 公开 GitHub 仓库 `https://github.com/liqing-258/campus-policy-planner`；2026-12-24匿名API实测 `HTTP200 / private=false / default_branch=main` |
-| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **445 次提交**、47天跨度、无重写/无手工日期；逐行完整台账见 §4 |
+| R-2 | 必须保留完整、细粒度的 Git 提交历史 | 真实 **448 次提交**、47天跨度、无重写/无手工日期；逐行完整台账见 §4 |
 | R-3 | 禁止一次性 `initial commit` 含全部功能 | 首次提交 `b629152`（2026-11-07）仅5个文件：`.gitignore`、`.env.example`、3份规划文档；**0行业务代码/0个app、frontend、tests文件** |
-| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R43里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务重构、R39文档审校、R40回答渐进显示、R41问答字号放大、R42指南入口放大、R43画像增强等均可按报告查证 |
+| R-4 | 每次提交对应一次 AI 交互或一个功能模块落地 | 按M0–M7/R1–R44里程碑小步提交；类型含docs/feat/fix/test等；R37计划任务、R39文档审校、R40渐进、R41/R42界面可读性、R43画像增强、R44最终验收与文档合并均可按报告查证 |
 
 ## 2. 当前仓库事实（用命令可复核）
 
 | 指标 | 实测值 | 复核命令示例 |
 | --- | --- | --- |
-| 总提交数（量测点） | **445** | `git rev-list --count d5bd83337f` |
-| 作者 | `liqing-258（445/445）` | `git shortlog -sne d5bd83337f` |
-| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 52次 | `git log --reverse --format=%ad --date=short` |
-| 合并提交 | 0 | `git rev-list --merges --count d5bd83337f` |
-| 已跟踪文件 | 383 | `git ls-files` |
+| 总提交数（量测点） | **448** | `git rev-list --count 2000c87527` |
+| 作者 | `liqing-258（448/448）` | `git shortlog -sne 2000c87527` |
+| 时间跨度 | 首次 2026-11-07，末次 2026-12-24；2026-11 393次、2026-12 55次 | `git log --reverse --format=%ad --date=short` |
+| 合并提交 | 0 | `git rev-list --merges --count 2000c87527` |
+| 已跟踪文件 | 370 | `git ls-files` |
 | 首次提交范围 | 5个规划/模板文件、2014行新增；尚无业务源码 | `git show --stat b629152` |
-| 提交类型（按首词） | docs 273、feat 94、fix 35、test 29、chore 13、tools 1 | `git log --format=%s d5bd83337f` |
-| 每次改动文件数 | 最小1、中位3、平均3.97、最大72；**408/445次≤6文件** | 逐提交`git show --name-only`统计 |
-| 最大批次 | 第426次提交（72文件）：feat(app): unify dropdowns and clean policy disclaimers for R35 | `git show --stat 7abd7f6091` |
+| 提交类型（按首词） | docs 276、feat 94、fix 35、test 29、chore 13、tools 1 | `git log --format=%s 2000c87527` |
+| 每次改动文件数 | 最小1、中位3、平均4.26、最大111；**409/448次≤6文件** | 逐提交`git show --name-only`统计 |
+| 最大批次 | 第448次为纯文档终审（111文件，R44合并/重写/删除旧稿，业务代码0改动）；代码类最大为R35（72文件，2026-12-22） | `git show --stat 2000c87527`；`git show --stat 7abd7f6091` |
 
-> 汇总统计由`git log --numstat`与逐提交`git show --name-only`实算。少量大批次源于政策数据规范化/审核文档批量清理或新轮版本记录，有独立报告与验收；并非首次提交或把全项目一次塞入。项目没有重写历史、没有补造提交日期。
+> 汇总统计由`git log --numstat`与逐提交`git show --name-only`实算。少量大批次源于政策数据规范化/审核文档批量清理、新轮版本记录或R44最终文档合并；有独立报告与验收；并非首次提交或把全项目一次塞入。R44最大批次是纯文档删改（新增/重写与删旧稿相抵），不改业务代码。项目没有重写历史、没有补造提交日期。
 
 ## 3. 演进分段与真实问题驱动
 
@@ -47,13 +47,14 @@
 | R41 | 智能问答字号整体放大：仅AskView scoped样式36处字号+10–14%+共享收藏问答页:deep14px，三档布局与真实模型11/11，R40动画/后端不变 |
 | R42 | 指南入口放大：仅GuideView scoped header统计胶囊/知识库按钮放大42px高/14、15px字/18px内边距；真实浏览器本地与exe10/10，r34/r35通过，R33旧AskView预期同步通过；后端/其他页未改 |
 | R43 | 学生画像增强：7类学生类型→年级上限+切类型夹取，新增政治面貌、是否有挂科与条件式挂科门数；后端Pydantic跨字段校验、规则标签/提示/管理员选项、推荐/分析完整性12项；pytest541全绿、R43浏览器18/18、R35/R28/match_form通过 |
+| R44 | 最终验收与文档终审：不改产品代码/exe/数据；针对R43+最终状态重跑pytest541与R43/R42/R41/R40/R33/match_form等全部EXIT0；exe三场景/七页/manifest88；重写README与主要文档、仅同日合订80报告、删除旧附录/旧PDF、90留痕加历史定位；清理临时构建缓存与老备份 |
 
 **真实性证据**：核心问题的失败→修复→再验证分别见R24-C（问答）、R24-B（政策效力）、R25（规则编辑/行内引用）、R29（最终版本）、R34/R35（扩充/清理）、R37/R38（计划任务）、R39（文档审计）、R40（回答显现体验）、R41（可读性）。`docs/90-AI协作留痕/`为36条早期Prompt链台账（33篇链文），如实标为整理式原文快照，不伪造截图或平台导出。
 
-## 4. 全量逐次提交台账（445 行）
+## 4. 全量逐次提交台账（448 行）
 
 > 列：序号｜日期｜短哈希｜本提交改动文件数｜提交说明。完整哈希用`git rev-parse <短哈希>`或`git log --format=%H`获取；“改动文件数”由`git show --name-only`去重统计。  
-> 本文件自身的文档提交发生于量测点之后，不在此表内，但仍真实存在于`git log`。
+> 本文件自身的最终回执提交发生于量测点之后，不在此表内，但仍真实存在于`git log`。
 
 | # | 日期 | 提交 | 文件数 | 说明 |
 | ---: | --- | --- | ---: | --- |
@@ -502,3 +503,6 @@
 | 443 | 2026-12-24 | `625e7757ab` | 10 | docs(r42): synchronize guide header docs and verified delivery records |
 | 444 | 2026-12-24 | `12f3596008` | 2 | docs(r42): record final delivery and GitHub receipts |
 | 445 | 2026-12-24 | `d5bd83337f` | 18 | feat(profile): tie grade to student type and add political status, failed courses for R43 |
+| 446 | 2026-12-24 | `c115b1e4b4` | 13 | docs(r43): synchronize student-profile enhancement docs and verified release records |
+| 447 | 2026-12-24 | `5e92067240` | 2 | docs(r43): record student-profile release and GitHub receipts |
+| 448 | 2026-12-24 | `2000c87527` | 111 | docs(r44): final acceptance audit, rewrite and consolidate delivery docs |
