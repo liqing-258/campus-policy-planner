@@ -257,7 +257,7 @@ Set-Location ..
 - **R39 文档审校**：国赛评审要求逐项对照，重写技术文档（12页）与作品介绍（5页），刷新评分证据索引/Git日志/提交清单，补齐亮点与边界；清理`.build`等构建/测试缓存（详见R39报告）。
 - **R40 回答渐进显示**：仅`frontend/src/views/AskView.vue`：成功答案到达后当前轮正文按句/行依次淡入去模糊（每段0.42s，延迟自适应、总进入窗口≤1.2s），外壳与尾部引用/反馈随后轻入；内容即时占位不丢字不抖版、历史不重播、`prefers-reduced-motion`即时可见；后端仍整包返回并非token流式。新增`tools/r40_ui_check.py`；技术/作品文档同步到R40，PDF仍12/5页。
 - **R40 验证**：真实模型浏览器验收 **14/14**（本地与打包exe沙箱均14/14）；R40下ask_flow32/32、followup_click22/22（隔离副本复跑）、r27/r28/r29/r34/r36通过；前端typecheck/Vite build通过（`index-BboxiYov.css`/`index-DHDPO3mt.js`）；exe重建 `109,471,822B`、SHA-256 `0AE82D8A34C8CB10DEBAB697FE04BB1B95B5CAF7D1919CCD68EDC7DA024A722F`，`verify_exe`三场景、`exe_ui_check`七页、manifest88项通过；后端未改，R38 pytest529/529基线不变。详见 [R40 报告](docs/80-国赛优化/R40-回答渐进显示体验优化报告.md)。
-- **R40 GitHub 同步**：{{R40_GITHUB_SYNC}}
+- **R40 GitHub 同步**：R40功能/文档提交 `e93292bc75dc8eacc7a983b7bc8ebdeab1898378`（AskView渐进回答、R40验收脚本、初版R40报告/文档）与文档同步提交 `26577844138c24f20181a6ef27daeb67a9d49603`（技术/作品PDF、436行Git日志、文档口径）已通过GitHub Git Data API重建同一tree/commit并推送（远端正向成功，API核对remote main=2657784；随后回执提交继续推送；最终以GitHub实时HEAD为准）。
 - 管理员政策内容核对的 `pending/reviewed/needs_changes` 只记录演示语料的核对，不等于官方效力。
 - 新页面：`/account`（学生可存画像；管理员只有显示名/密码）、`/admin/manage`（用户管理、政策内容核对、学生画像）。管理员写操作全部 `admin_required` 并写审计日志；不提供直接删除用户，避免破坏历史会话/任务。
 - 本地可执行交付包已按 R38 最终源码重建（`dist/` 被 gitignore，不随仓库克隆；用 `tools/build_exe.py` 可再生成）：`dist/知校校园政策助手.exe` 104.4 MB（**109,471,634B**）、SHA-256 `A9BA5E514029E1573329276C942F0E3AAC44D459C04C63C351BF44E58672DDF5`。R38 重打包后 `verify_exe.py` 三场景EXIT0、`exe_ui_check.py` 七页通过、`dist_manifest.py --verify` **88 项逐项一致**；独立exe沙箱带本地 `.env`（不进dist）复跑 `r38_ui_check` **29/29**、`r37_ui_check` **45/45**。旧 R37 交付包备份本地 `.build/dist-r37-final-20261223`。实际库与dist库 tasks=36、start/due缺失0。
