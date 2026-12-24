@@ -490,11 +490,48 @@ function stripCitationMarks(text: string): string {
   return text.replace(/[ \t]*(?:\[\d{1,3}\])+/g, '')
 }
 
-function renderText(raw: string): string {
-  return escapeHtml(stripCitationMarks(normalizeUnverifiedWording(raw))).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+function renderNormalizedText(text: string): string {
+  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
 }
 
-const answerHtml = computed(() => renderText(answer.value?.answer ?? ''))
+function renderText(raw: string): string {
+  return renderNormalizedText(stripCitationMarks(normalizeUnverifiedWording(raw)))
+}
+
+/**
+ * R40：把当前这一轮的成功解答按句/行拆成**视觉上依次显现**的 inline 片段。
+ * 只改变显示节奏：全部片段立即进入 DOM、占据原布局；innerText / 复制 / 历史回放内容不变。
+ * 历史消息仍走上方 renderText，不播放动画。若 **强调** 跨越句号，将相邻段合并到标记成对。
+ */
+function revealChunks(raw: string): string[] {
+  const clean = stripCitationMarks(normalizeUnverifiedWording(raw))
+  if (!clean) return []
+  const pieces = clean.match(/[^。！？；!?;\n]+[。！？；!?;]?\n?|\n+/g) ?? [clean]
+  const chunks: string[] = []
+  let buffer = ''
+  for (const piece of pieces) {
+    buffer += piece
+    if ((buffer.match(/\*\*/g) ?? []).length % 2 === 0) {
+      chunks.push(renderNormalizedText(buffer))
+      buffer = ''
+    }
+  }
+  if (buffer) chunks.push(renderNormalizedText(buffer))
+  return chunks
+}
+
+const answerChunks = computed(() => revealChunks(answer.value?.answer ?? ''))
+/** 延迟按片段数自适应：总进入时间约1.2s，单段0.42s淡入+去模糊；长答案不拖沓。 */
+function answerRevealStep(): number {
+  const n = answerChunks.value.length
+  return n <= 1 ? 0 : Math.min(95, Math.max(32, 1200 / (n - 1)))
+}
+function answerRevealDelay(index: number): number {
+  return Math.round(Math.min(index * answerRevealStep(), 1200))
+}
+const answerTailDelay = computed(() => Math.round(
+  answerRevealDelay(Math.max(answerChunks.value.length - 1, 0)) + 340,
+))
 
 // ---------- 建议问题 ----------
 const examples = [
@@ -792,14 +829,26 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- ============ 成功：解答 ============ -->
-          <section v-if="answer" class="turn-bot">
+          <section
+            v-if="answer"
+            class="turn-bot answer-reply-enter"
+            :style="{ '--answer-tail-delay': `${answerTailDelay}ms` }"
+          >
             <div class="bot-head">
               <span class="kicker">解答</span>
               <!-- R29：收藏紧跟「解答」标识；不再单独占底部一行 -->
               <FavoriteButton target-type="qa" :target-id="answer.message_id" />
             </div>
 
-            <div class="answer-text" v-html="answerHtml" />
+            <div class="answer-text answer-reveal">
+              <span
+                v-for="(chunk, index) in answerChunks"
+                :key="index"
+                class="answer-reveal-seg"
+                :style="{ animationDelay: `${answerRevealDelay(index)}ms` }"
+                v-html="chunk"
+              />
+            </div>
             <p v-if="answer.disclaimer" class="muted tiny">{{ answer.disclaimer }}</p>
 
             <!--
@@ -938,7 +987,7 @@ onBeforeUnmount(() => {
           </section>
 
           <!-- ============ 拒答：证据不足 ============ -->
-          <section v-if="refusal" class="turn-bot warn">
+          <section v-if="refusal" class="turn-bot warn reply-arrive">
             <div class="bot-head">
               <span class="kicker warn">无法作答：证据不足</span>
             </div>
@@ -980,7 +1029,7 @@ onBeforeUnmount(() => {
           </section>
 
           <!-- ============ 降级：未配模型 ============ -->
-          <section v-if="degraded" class="turn-bot warn">
+          <section v-if="degraded" class="turn-bot warn reply-arrive">
             <div class="bot-head">
               <span class="kicker warn">降级模式：未配置模型</span>
             </div>
@@ -994,7 +1043,7 @@ onBeforeUnmount(() => {
           </section>
 
           <!-- ============ 引用越界被拒 ============ -->
-          <section v-if="citationRejected" class="turn-bot warn">
+          <section v-if="citationRejected" class="turn-bot warn reply-arrive">
             <div class="bot-head">
               <span class="kicker warn">这条解答被拦下：引用对不上原文</span>
             </div>
@@ -1010,7 +1059,7 @@ onBeforeUnmount(() => {
           </section>
 
           <!-- ============ 真故障 ============ -->
-          <section v-if="fatal" class="turn-bot err">
+          <section v-if="fatal" class="turn-bot err reply-arrive">
             <h3>请求失败</h3>
             <p class="muted">{{ fatal }}</p>
             <p class="muted tiny">这次没有生成可用解答，可以稍后重试或换一种问法。</p>
@@ -1360,6 +1409,47 @@ onBeforeUnmount(() => {
   white-space: pre-wrap;
   line-height: 1.9;
   font-size: 14.5px;
+}
+
+/* R40：当前这一轮回复的渐进显现。完整内容立即在DOM中占位以保证朗读/选择/自动验收稳定；
+   视觉上先出现回答卡片，再按句/行依次淡入、去模糊，证据与操作区稍后收尾。
+   仅当前轮挂类名；历史轮次与刷新回放保持静态。 */
+.answer-reply-enter {
+  animation: answer-shell-in 0.36s ease-out both;
+}
+.reply-arrive {
+  animation: answer-shell-in 0.42s ease-out both;
+}
+.answer-reveal-seg {
+  opacity: 0;
+  animation: answer-segment-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.answer-reply-enter > :not(.bot-head):not(.answer-text) {
+  animation: answer-meta-in 0.42s ease-out both;
+  animation-delay: var(--answer-tail-delay, 0ms);
+}
+@keyframes answer-shell-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes answer-segment-in {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes answer-meta-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-reply-enter,
+  .reply-arrive,
+  .answer-reply-enter > *,
+  .answer-reveal-seg {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
 }
 
 .sec-title {
